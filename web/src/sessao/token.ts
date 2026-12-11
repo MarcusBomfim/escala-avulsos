@@ -1,8 +1,7 @@
 /*
- * O token de acesso: um JWT emitido pelo provedor de identidade, com o papel
- * de quem entrou — e a matrícula do trabalhador, ou o CNPJ do operador. Em produção, é o provedor que pede a
- * matrícula e a senha; em desenvolvimento, o token é o do `dotnet
- * user-jwts` (ADR-0014, ADR-0017).
+ * O token de acesso: um JWT emitido pela API quando a matrícula, ou o
+ * usuário, e a senha conferem (ADR-0025), com o papel de quem entrou — e a
+ * matrícula do trabalhador, ou o CNPJ do operador (ADR-0014, ADR-0017).
  *
  * Aqui ele só é lido, para mostrar quem entrou e saber quando vence. Quem
  * confere a assinatura é a API, a cada pedido — o que o aplicativo decide
@@ -105,7 +104,7 @@ function matriculaDe(texto: string | undefined): number | undefined {
   return numero > 0 ? numero : undefined;
 }
 
-/** Lê o token colado por quem entra; o motivo, se ele não serve. */
+/** Lê o token que a entrada recebeu; o motivo, se ele não serve. */
 export function lerSessao(token: string, agora: Date = new Date()): LeituraDoToken {
   const limpo = token.trim().replace(/^Bearer\s+/i, '');
   const carga = lerCarga(limpo);

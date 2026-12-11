@@ -56,6 +56,17 @@ test('às 8h, o Antônio se habilita pelo celular: as funções já vêm marcada
 
   await expect(tarde.getByRole('status')).toHaveText(/^Pronto: você está habilitado como /);
   await expect(tarde).toContainText('Você está habilitado');
+
+  // Habilitado, ele vê o navio, a fila de cada função e a prévia: se a escala saísse agora (ADR-0026).
+  await expect(tarde.getByRole('list', { name: 'Vagas e habilitados por função' })).toContainText(
+    'Sinaleiro',
+  );
+  await expect(tarde.getByRole('region', { name: 'Prévia da escala' })).toContainText(
+    'Se a escala saísse agora',
+  );
+  await tarde.getByText('Ver o navio').click();
+  await expect(tarde).toContainText('Atlântico Sul');
+  await semProblemasDeAcessibilidade(page);
 });
 
 test('às 10h a escala sai, e aparece sozinha no celular aberto do Antônio, que lê onde trabalha — e ouve', async ({
@@ -222,7 +233,7 @@ test('letra muito grande e contraste alto, numa tela de 320px: nada vaza, nenhum
   await alvosGrandes(page);
   await fotografar(page, 'contraste-alto');
 
-  for (const tela of ['Habilitar', 'Recados', 'Meu mês', 'Meus dados']) {
+  for (const tela of ['Escalas abertas', 'Recados', 'Meu mês', 'Meus dados']) {
     await page.getByRole('link', { name: tela }).click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await semRolagemDeLado(page);

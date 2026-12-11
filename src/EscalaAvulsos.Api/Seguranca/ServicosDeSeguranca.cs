@@ -51,6 +51,7 @@ internal static class ServicosDeSeguranca
                 .RequireRole(Papeis.Operador)
                 .RequireAssertion(contexto => QuemPede.LerCnpj(contexto.User) is not null))
             .AddPolicy(Politicas.Escutar, comPapel)
+            .AddPolicy(Politicas.Entrou, comPapel)
             .AddPolicy(Politicas.VerOQuadro, politica => politica
                 .Combine(comPapel)
                 .RequireAssertion(contexto =>

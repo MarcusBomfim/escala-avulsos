@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect, request, test, type Page } from '@playwright/test';
 import { cpfDaMatricula } from '../apoio/api';
-import { tokenDoEscalador, tokenDoTrabalhador } from '../apoio/identidade';
+import { SenhaDoTrabalhador, tokenDoEscalador } from '../apoio/identidade';
 import { semProblemasDeAcessibilidade } from '../apoio/telas';
 
 /*
@@ -28,11 +28,16 @@ async function doEscalador() {
   });
 }
 
-async function entrar(page: Page, token: string): Promise<void> {
+/**
+ * O quadro do escalador, com o token do provedor de teste já guardado no
+ * aparelho: a imagem de produção não tem o escalador com senha, e o que a
+ * fumaça confere ali é o evento atravessando o nginx.
+ */
+async function entrarComToken(page: Page, token: string): Promise<void> {
+  await page.addInitScript((guardado) => {
+    localStorage.setItem('escala-avulsos.token', guardado);
+  }, token);
   await page.goto('/');
-  await expect(page).toHaveURL(/\/entrar/);
-  await page.getByLabel('Token de acesso').fill(token);
-  await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
 test('o trabalhador entra pelo nginx, a versão passa inteira, e a tela dele fica ao vivo', async ({
@@ -56,7 +61,15 @@ test('o trabalhador entra pelo nginx, a versão passa inteira, e a tela dele fic
   expect([criado.status(), criado.headers().etag]).toEqual([201, '"1"']);
   expect([lido.status(), lido.headers().etag]).toEqual([200, '"1"']);
 
-  await entrar(page, tokenDoTrabalhador(matricula, 'Teste de Fumaça'));
+  // O primeiro acesso pela tela, através do nginx: a API emite o token com a chave da pilha (ADR-0025).
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/entrar/);
+  await page.getByRole('button', { name: 'Criar a minha senha' }).click();
+  await page.getByLabel('Matrícula').fill(String(matricula));
+  await page.getByLabel('CPF').fill(cpfDaMatricula(matricula));
+  await page.getByLabel('Senha nova').fill(SenhaDoTrabalhador);
+  await page.getByLabel('Repita a senha').fill(SenhaDoTrabalhador);
+  await page.getByRole('button', { name: 'Criar a senha e entrar' }).click();
 
   await expect(page.getByRole('heading', { name: 'Minha escala', level: 1 })).toBeVisible();
   await expect(page.getByText(`Matrícula ${matricula}`)).toBeVisible();
@@ -84,7 +97,7 @@ test('o quadro do escalador muda sozinho quando a escalação abre: o evento pas
 }) => {
   const dia = new Date(Date.now() + sorteio(30, 3_000) * 86_400_000).toISOString().slice(0, 10);
 
-  await entrar(page, tokenDoEscalador());
+  await entrarComToken(page, tokenDoEscalador());
   await expect(page).toHaveURL(/\/quadro$/);
   await page.getByLabel('Dia').fill(dia);
   await page.getByLabel('Turno').selectOption('Tarde');

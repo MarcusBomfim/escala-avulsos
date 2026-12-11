@@ -15,8 +15,12 @@ internal static class PipelineDaApi
         app.UseExceptionHandler();
         app.UseStatusCodePages();
 
+        // O endereço de quem pede, para o limite de tentativas: o do X-Forwarded-For, se veio do proxy configurado (ADR-0025).
+        app.UseForwardedHeaders();
+
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseRateLimiter();
         app.Use(GuardarCorpoDasCriacoes);
 
         app.MapearSaude();

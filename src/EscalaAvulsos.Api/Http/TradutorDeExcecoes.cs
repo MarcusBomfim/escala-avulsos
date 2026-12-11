@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EscalaAvulsos.Api.Seguranca;
 using EscalaAvulsos.Dominio.Comum;
 using EscalaAvulsos.Infraestrutura.Persistencia;
 using Microsoft.AspNetCore.Diagnostics;
@@ -28,6 +29,13 @@ internal sealed partial class TradutorDeExcecoes(IProblemDetailsService problema
 
         var detalhes = problema.Detalhar(detalhe);
 
+        if (exception is AcessoBloqueado { Ate: { } ate })
+        {
+            // Até quando, para o aplicativo dizer a hora; e o Retry-After, para quem não lê o corpo.
+            detalhes.Extensions["bloqueadoAte"] = ate;
+            httpContext.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling((ate - httpContext.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow()).TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         if (exception is ConflitoDeConcorrencia { VersaoAtual: { } atual })
         {
             // A versão que está no banco, no corpo — o middleware de exceções
@@ -49,6 +57,9 @@ internal sealed partial class TradutorDeExcecoes(IProblemDetailsService problema
     private static (Problema Problema, string? Detalhe) Traduzir(Exception excecao) => excecao switch
     {
         ExcecaoDeDominio => (Problemas.RegraDoNegocio, excecao.Message),
+        SenhaNaoConfere => (Problemas.SenhaNaoConfere, excecao.Message),
+        AcessoBloqueado => (Problemas.AcessoBloqueado, excecao.Message),
+        EntradaPorSenhaDesligada => (Problemas.EntradaDesligada, excecao.Message),
         AgregadoNaoEncontrado => (Problemas.NaoEncontrado, excecao.Message),
         AgregadoJaExiste => (Problemas.JaExiste, excecao.Message),
         JornadaSemDescanso => (Problemas.JornadaSemDescanso, excecao.Message),

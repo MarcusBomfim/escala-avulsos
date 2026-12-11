@@ -1,0 +1,38 @@
+/* A prévia, com a borda grossa da cor da resposta: verde se entraria, âmbar se ficaria de fora. */
+.previa {
+  justify-self: stretch;
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.8rem 0.9rem;
+  border-left: 6px solid;
+  border-radius: 0 var(--raio) var(--raio) 0;
+}
+
+.entraria {
+  border-color: var(--sucesso);
+  background: var(--sucesso-fundo);
+}
+
+.fora {
+  border-color: var(--atencao);
+  background: var(--atencao-fundo);
+}
+
+.previa p {
+  margin: 0;
+}
+
+.titulo {
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+
+.frase {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.nota {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}

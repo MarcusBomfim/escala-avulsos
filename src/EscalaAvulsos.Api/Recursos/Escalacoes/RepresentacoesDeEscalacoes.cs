@@ -1,5 +1,8 @@
+using EscalaAvulsos.Api.Recursos.Escalas;
+using EscalaAvulsos.Api.Recursos.Requisicoes;
 using EscalaAvulsos.Dominio.Escalacoes;
 using EscalaAvulsos.Dominio.Periodos;
+using EscalaAvulsos.Dominio.Requisicoes;
 using EscalaAvulsos.Dominio.Trabalhadores;
 using EscalaAvulsos.Infraestrutura.Persistencia;
 using EscalaAvulsos.Infraestrutura.Persistencia.Repositorios;
@@ -50,14 +53,31 @@ public sealed record MinhaHabilitacaoResposta(
     bool Habilitado,
     IReadOnlyList<string> Funcoes,
     DateTimeOffset? Em,
-    IReadOnlyList<OpcaoDeFuncao> Opcoes)
+    IReadOnlyList<OpcaoDeFuncao> Opcoes,
+    IReadOnlyList<NavioDaEscalaResposta> Navios,
+    IReadOnlyList<VagasDaFuncaoResposta> Vagas,
+    int Habilitados,
+    bool EscalaFeita,
+    PreviaResposta? Previa)
 {
-    public static MinhaHabilitacaoResposta De(Escalacao escalacao, Trabalhador trabalhador, DateTimeOffset agora)
+    /// <param name="requisicoes">As requisições da categoria para o período: as abertas viram os navios e as vagas.</param>
+    /// <param name="escalaFeita">Se a escala do período já saiu: aí a prévia não vale mais, e a resposta está em "minha escala".</param>
+    /// <param name="previa">A escala como sairia agora, se ele está habilitado e a escala ainda não saiu.</param>
+    public static MinhaHabilitacaoResposta De(
+        Escalacao escalacao,
+        Trabalhador trabalhador,
+        DateTimeOffset agora,
+        IReadOnlyCollection<Requisicao> requisicoes,
+        bool escalaFeita,
+        PreviaDaEscala? previa)
     {
         ArgumentNullException.ThrowIfNull(escalacao);
         ArgumentNullException.ThrowIfNull(trabalhador);
+        ArgumentNullException.ThrowIfNull(requisicoes);
 
         var habilitacao = escalacao.HabilitacaoDe(trabalhador.Id);
+        var abertas = requisicoes.Where(requisicao => requisicao.Situacao == SituacaoDaRequisicao.Aberta).ToList();
+        var situacao = previa?.SituacaoDe(trabalhador.Matricula);
 
         return new(
             PeriodoResposta.De(escalacao.Periodo),
@@ -67,9 +87,48 @@ public sealed record MinhaHabilitacaoResposta(
             habilitacao is not null,
             [.. habilitacao?.Funcoes.Select(funcao => funcao.Nome) ?? []],
             habilitacao?.Em,
-            [.. trabalhador.Qualificacoes.Select(qualificacao => OpcaoDeFuncao.De(trabalhador.AptidaoPara(qualificacao.Funcao, escalacao.Periodo)))]);
+            [.. trabalhador.Qualificacoes.Select(qualificacao => OpcaoDeFuncao.De(trabalhador.AptidaoPara(qualificacao.Funcao, escalacao.Periodo)))],
+            [.. abertas.Select(NavioDaEscalaResposta.De)],
+            [.. abertas
+                .SelectMany(requisicao => requisicao.VagasPorFuncao)
+                .GroupBy(vagas => vagas.Funcao)
+                .Select(grupo => new VagasDaFuncaoResposta(
+                    grupo.Key.Nome,
+                    grupo.Sum(vagas => vagas.Quantidade),
+                    escalacao.Habilitacoes.Count(outra => outra.Funcoes.Contains(grupo.Key))))],
+            escalacao.Habilitacoes.Count,
+            escalaFeita,
+            situacao is null ? null : new PreviaResposta(previa!.Em, situacao.Escalado, SituacaoResposta.De(situacao)));
     }
 }
+
+/// <summary>Um navio pedindo gente na escala: onde, de quem, e os ternos com as vagas de cada função.</summary>
+public sealed record NavioDaEscalaResposta(
+    NavioResposta Navio,
+    LocalResposta Local,
+    OperadorResposta Operador,
+    IReadOnlyList<TernoResposta> Ternos,
+    int TotalDeVagas)
+{
+    public static NavioDaEscalaResposta De(Requisicao requisicao)
+    {
+        ArgumentNullException.ThrowIfNull(requisicao);
+
+        var completa = RequisicaoResposta.De(requisicao);
+
+        return new(completa.Navio, completa.Local, completa.Operador, completa.Ternos, completa.TotalDeVagas);
+    }
+}
+
+/// <summary>As vagas de uma função no período, somados os navios, e quantos se habilitaram nela até agora.</summary>
+public sealed record VagasDaFuncaoResposta(string Funcao, int Vagas, int Habilitados);
+
+/// <summary>
+/// A escala como sairia agora para quem pede (ADR-0026): se ele entraria, e a
+/// situação dele, com a vaga ou os motivos — como a escala de verdade diria.
+/// Vale para o instante <c>Em</c>: até a habilitação fechar, muda.
+/// </summary>
+public sealed record PreviaResposta(DateTimeOffset Em, bool Entraria, SituacaoResposta Situacao);
 
 /// <summary>
 /// Uma função em que o trabalhador é qualificado, e se ele pode exercê-la no

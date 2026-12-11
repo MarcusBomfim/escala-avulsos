@@ -21,11 +21,21 @@ describe('a escala guardada no aparelho', () => {
   });
 
   test('entrando pela tela de entrada, a escala também fica guardada', async () => {
-    servidor.use(http.get('/api/eu/escalas', () => HttpResponse.json([doAntonio])));
+    servidor.use(
+      http.get('/api/eu/escalas', () => HttpResponse.json([doAntonio])),
+      http.post('/api/acesso/entrada', () =>
+        HttpResponse.json({
+          token: tokenDeTeste(),
+          venceEm: '2027-01-09T11:00:00Z',
+          papel: 'trabalhador',
+          nome: 'Antônio Ferreira',
+        }),
+      ),
+    );
     abrir('/', { token: null, guarda: criarGuarda() });
 
-    await userEvent.click(await screen.findByLabelText('Token de acesso'));
-    await userEvent.paste(tokenDeTeste());
+    await userEvent.type(await screen.findByLabelText('Matrícula'), '4127');
+    await userEvent.type(screen.getByLabelText('Senha'), 'maré-alta-77');
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText('Você vai trabalhar')).toBeInTheDocument();

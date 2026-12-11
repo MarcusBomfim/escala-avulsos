@@ -1,7 +1,10 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using EscalaAvulsos.Api.Avisos;
 using EscalaAvulsos.Api.Http;
 using EscalaAvulsos.Api.Operacao;
+using EscalaAvulsos.Api.Recursos.Escalas;
+using EscalaAvulsos.Api.Rotina;
 using EscalaAvulsos.Api.Seguranca;
 using EscalaAvulsos.Api.TempoReal;
 using EscalaAvulsos.Infraestrutura.Persistencia;
@@ -21,8 +24,10 @@ internal static class ServicosDaApi
         builder.AdicionarObservabilidade("escala-avulsos-api");
         builder.Services.AdicionarPersistencia(conexao);
         builder.Services.AdicionarSeguranca();
+        AdicionarEntradaPelaSenha(builder);
         builder.Services.AddSingleton(ConfiguracaoDoPorto.Ler(builder.Configuration.GetSection("Porto")));
         AdicionarAvisosETempoReal(builder, conexao);
+        AdicionarRotinaDoPorto(builder);
 
         builder.Services.AddProblemDetails(opcoes => opcoes.CustomizeProblemDetails = Problemas.Completar);
         builder.Services.AddExceptionHandler<TradutorDeExcecoes>();
@@ -52,6 +57,62 @@ internal static class ServicosDaApi
         });
 
         return builder;
+    }
+
+    /// <summary>
+    /// A rotina do porto (ADR-0027): a feitura da escala, que a API e a rotina
+    /// usam, e a rotina girando sozinha, quando a configuração a liga — com o
+    /// laço dela na saúde viva.
+    /// </summary>
+    private static void AdicionarRotinaDoPorto(WebApplicationBuilder builder)
+    {
+        var rotina = ConfiguracaoDaRotina.Ler(builder.Configuration.GetSection("Rotina"));
+
+        builder.Services.AddSingleton(rotina);
+        builder.Services.AddScoped<FeituraDaEscala>();
+        builder.Services.AddSingleton<RotinaDoPorto>();
+
+        if (rotina.Ligada)
+        {
+            builder.Services.AddHostedService<RotinaDoPortoSozinha>();
+            builder.Services.AddHealthChecks().Add(new(
+                "rotina",
+                servicos => new LacosGirando(servicos.GetRequiredService<VoltasDosLacos>(), new Dictionary<string, TimeSpan> { [RotinaDoPortoSozinha.Laco] = rotina.Intervalo }),
+                failureStatus: null,
+                tags: [Saude.Viva]));
+        }
+    }
+
+    /// <summary>
+    /// A entrada pela senha (ADR-0025): quem emite o acesso, e o limite de
+    /// tentativas por endereço nos endpoints abertos a quem ainda não entrou.
+    /// Passou do limite, 429 — e o cliente espera o minuto virar.
+    /// </summary>
+    private static void AdicionarEntradaPelaSenha(WebApplicationBuilder builder)
+    {
+        var acesso = ConfiguracaoDoAcesso.Ler(builder.Configuration.GetSection("Acesso"));
+
+        builder.Services.AddSingleton(acesso);
+        builder.Services.AddSingleton<EmissorDeAcessos>();
+        builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(opcoes =>
+        {
+            // Só o proxy das redes configuradas diz quem pede; sem nenhuma, vale a conexão.
+            opcoes.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor;
+            opcoes.KnownProxies.Clear();
+            opcoes.KnownIPNetworks.Clear();
+
+            foreach (var rede in acesso.RedesDoProxy)
+            {
+                opcoes.KnownIPNetworks.Add(rede);
+            }
+        });
+        builder.Services.AddRateLimiter(opcoes =>
+        {
+            opcoes.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            opcoes.AddPolicy(ConvencoesDaEntrada.LimiteDasTentativas, http => RateLimitPartition.GetFixedWindowLimiter(
+                http.Connection.RemoteIpAddress?.ToString() ?? "sem-endereco",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = acesso.TentativasPorMinuto, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        });
     }
 
     /// <summary>

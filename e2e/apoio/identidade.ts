@@ -15,6 +15,11 @@ export const ChaveEmBase64 = Buffer.from('escala-avulsos-e2e: chave dos testes d
   'base64',
 );
 
+/** A senha de cada trabalhador do ensaio, criada no primeiro acesso; e a do escalador, que o ensaio cria ao subir (ADR-0025). */
+export const SenhaDoTrabalhador = 'maré-alta-77';
+
+export const SenhaDoEscalador = 'cais-do-porto-e2e';
+
 /** A configuração do JWT da API, em variáveis de ambiente: emissor, audiência e chave. */
 export const ConfiguracaoDoJwt = {
   Authentication__Schemes__Bearer__ValidIssuer: Emissor,

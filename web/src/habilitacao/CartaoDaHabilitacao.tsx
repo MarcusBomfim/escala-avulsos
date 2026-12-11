@@ -6,13 +6,17 @@ import { AvisoDeProblema } from '../comum/AvisoDeProblema';
 import { CartaoDoPeriodo } from '../comum/CartaoDoPeriodo';
 import { Selo } from '../comum/Selo';
 import estilos from './CartaoDaHabilitacao.module.css';
-import { funcoesNaFrase, janela, motivosNaFrase, situacaoDaHabilitacao } from './frases';
+import { funcoesNaFrase, janela, motivosNaFrase, resumoDoPeriodo, situacaoDaHabilitacao } from './frases';
+import { NaviosDaEscala } from './NaviosDaEscala';
+import { PreviaDaEscala } from './PreviaDaEscala';
+import { QuadroDasVagas } from './QuadroDasVagas';
 
 type Minha = Esquemas['MinhaHabilitacaoResposta'];
 
 /**
- * Uma escalação em que ele pode se habilitar: o dia e o horário, a janela,
- * e as funções dele — as que pode escolher já marcadas, as que não pode com
+ * Uma escala aberta: o dia e o horário, a janela, a prévia de quem já se
+ * habilitou, o quadro das vagas de cada função com a fila, os navios, e as
+ * funções dele — as que pode escolher já marcadas, as que não pode com
  * o motivo, antes de ele tentar. Habilitar, trocar e desistir vão sem
  * versão e sem "tente de novo" (ADR-0015); o que o domínio recusar volta
  * com a frase dele.
@@ -50,7 +54,7 @@ export function CartaoDaHabilitacao({
   const { periodo } = minha;
   const caminho = { path: { dia: periodo.dia, turno: periodo.turno } };
   const { tom, selo, frase } = situacaoDaHabilitacao(minha, agora, hoje);
-  const aberta = janela(minha, agora) === 'aberta';
+  const aberta = janela(minha, agora) === 'aberta' && !minha.escalaFeita;
   const enviando = habilitar.isPending || desistir.isPending;
   const problema = habilitar.isError
     ? comoProblema(habilitar.error)
@@ -77,6 +81,12 @@ export function CartaoDaHabilitacao({
     <CartaoDoPeriodo periodo={periodo} hoje={hoje} tom={tom} chave={titulo}>
       <Selo tom={tom}>{selo}</Selo>
       <p>{frase}</p>
+
+      {minha.previa && <PreviaDaEscala previa={minha.previa} />}
+
+      {minha.navios.length > 0 && <p className={estilos.resumo}>{resumoDoPeriodo(minha)}</p>}
+      {minha.vagas.length > 0 && <QuadroDasVagas vagas={minha.vagas} minhas={minha.funcoes} />}
+      <NaviosDaEscala navios={minha.navios} />
 
       {aberta && minha.opcoes.length > 0 && (
         <fieldset className={estilos.funcoes} disabled={enviando}>

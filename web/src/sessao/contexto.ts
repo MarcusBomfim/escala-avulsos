@@ -5,7 +5,7 @@ export interface EstadoDaSessao {
   readonly sessao: Sessao | null;
   /** Por que a sessão anterior acabou, para a tela de entrada contar. */
   readonly aviso: string | null;
-  /** Entra com o token colado; devolve o motivo, se ele não serve. */
+  /** Entra com o token que a API emitiu; devolve o motivo, se ele não serve. */
   readonly entrar: (token: string) => string | null;
   readonly sair: (aviso?: string) => void;
 }

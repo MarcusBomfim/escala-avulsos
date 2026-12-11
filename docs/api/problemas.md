@@ -80,6 +80,18 @@ O domínio recusou, e o `detail` traz a frase dele, com todos os problemas de um
 - "O CPF 529.984.127-25 não confere: os dígitos verificadores não batem com o número."
 - "A habilitação para a escala da estiva de 05/11/2026, das 13h às 19h, fechou em 05/11/2026, às 10h."
 
+## senha-nao-confere
+
+**422 — A matrícula ou a senha não conferem.**
+
+Na entrada, o `detail` diz quantas tentativas restam antes do bloqueio; não diz se o que errou foi a matrícula ou a senha (ADR-0025). Na troca de senha, quer dizer que a senha de agora não confere. É 422, e não 401: o aplicativo trata o 401 como "o acesso venceu" e volta à entrada.
+
+## acesso-bloqueado
+
+**423 — O acesso está bloqueado pelas senhas erradas.**
+
+Foram cinco senhas erradas seguidas: o acesso fica bloqueado por quinze minutos, e nesse tempo nem a senha certa entra. O corpo traz `bloqueadoAte`, e o cabeçalho `Retry-After`, os segundos que faltam. Quem esqueceu a senha pede ao escalador para liberar um novo primeiro acesso.
+
 ## chave-reutilizada
 
 **422 — A chave de idempotência já foi usada em outro pedido.**
@@ -92,8 +104,20 @@ A mesma chave veio num pedido diferente do primeiro: outro caminho ou outro corp
 
 Toda alteração de um registro diz a versão que leu: a ETag da leitura, como `"3"`.
 
+## muitas-tentativas
+
+**429 — Muitas tentativas seguidas: espere um minuto.**
+
+O mesmo endereço tentou entrar, ou fazer o primeiro acesso, mais vezes do que o limite por minuto (ADR-0025). Espere o minuto virar.
+
 ## erro-interno
 
 **500 — Erro interno.**
 
 O detalhe fica nos registros, com o `traceId`; quem pediu recebe só o `traceId`.
+
+## entrada-desligada
+
+**503 — A entrada pela senha não está ligada neste servidor.**
+
+A API confere tokens de um provedor de identidade de fora, sem a chave para emitir os seus (ADR-0025). Entre pelo provedor.

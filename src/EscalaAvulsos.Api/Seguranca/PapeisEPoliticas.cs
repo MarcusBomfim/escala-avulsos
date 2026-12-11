@@ -28,6 +28,9 @@ public static class Politicas
     /// <summary>Qualquer dos três papéis: os eventos do servidor, que cada um recebe filtrados pelo que é dele (ADR-0020).</summary>
     public const string Escutar = "escutar";
 
+    /// <summary>Qualquer dos três papéis: trocar a própria senha (ADR-0025).</summary>
+    public const string Entrou = "entrou";
+
     /// <summary>O escalador, que vê o quadro inteiro, ou o operador com CNPJ, que vê os ternos dele (ADR-0021).</summary>
     public const string VerOQuadro = "ver-o-quadro";
 }

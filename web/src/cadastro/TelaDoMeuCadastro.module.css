@@ -90,3 +90,21 @@
 .nome strong {
   font-size: 1.1rem;
 }
+
+.senha {
+  display: grid;
+  gap: 0.9rem;
+  justify-self: stretch;
+}
+
+.senha > button {
+  justify-self: start;
+}
+
+.erroDaSenha {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-left: 6px solid var(--perigo);
+  background: var(--perigo-fundo);
+  font-weight: 700;
+}

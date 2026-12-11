@@ -1,12 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
-import { ConfiguracaoDoJwt } from './apoio/identidade';
+import { ConfiguracaoDoJwt, SenhaDoEscalador } from './apoio/identidade';
 import { Api, Banco, Web } from './apoio/pilha';
 
 /*
  * A pilha inteira, de verdade: o PostgreSQL (E2E_BANCO), a API do ensaio —
  * a mesma API, com o relógio que o teste acerta (ADR-0018) — e o aplicativo
- * de produção servido pelo vite preview. Só o provedor de identidade é dos
- * testes: uma chave que a API aceita por configuração.
+ * de produção servido pelo vite preview. Os dados são preparados pela API com
+ * tokens de uma chave de teste, que a API aceita por configuração; quem usa
+ * a tela entra pela matrícula e pela senha, como no porto.
  *
  * O navegador é o Google Chrome instalado na máquina, num celular: a tela
  * de um Android comum, com toque. Nada a baixar, aqui ou no CI.
@@ -48,7 +49,14 @@ export default defineConfig({
       // O banco nasce vazio a cada subida: a API do ensaio o apaga e migra.
       command: 'dotnet run --no-build --no-launch-profile --project ../tests/EscalaAvulsos.Api.Ensaio',
       url: `${Api}/openapi/v1.json`,
-      env: ambiente({ ASPNETCORE_URLS: Api, ConnectionStrings__Escala: Banco, ...ConfiguracaoDoJwt }),
+      // As entradas de todos os testes vêm do mesmo endereço: o limite de tentativas por minuto fica folgado.
+      env: ambiente({
+        ASPNETCORE_URLS: Api,
+        ConnectionStrings__Escala: Banco,
+        Acesso__TentativasPorMinuto: '1000',
+        Ensaio__SenhaDoEscalador: SenhaDoEscalador,
+        ...ConfiguracaoDoJwt,
+      }),
       timeout: 180_000,
     },
     {

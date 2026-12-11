@@ -3,5 +3,5 @@ import { TelaDaHabilitacao } from './TelaDaHabilitacao';
 
 export const modulo: Modulo = {
   rotas: [{ path: 'habilitacao', element: <TelaDaHabilitacao /> }],
-  menu: { rotulo: 'Habilitar', icone: 'habilitar', caminho: '/habilitacao', ordem: 2 },
+  menu: { rotulo: 'Escalas abertas', icone: 'habilitar', caminho: '/habilitacao', ordem: 2 },
 };

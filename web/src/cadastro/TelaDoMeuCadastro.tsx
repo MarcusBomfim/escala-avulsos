@@ -7,12 +7,13 @@ import { Categorias, Inscricoes } from '../comum/rotulos';
 import { Selo } from '../comum/Selo';
 import { validadeDaQualificacao, validadeDoExame } from './avisos';
 import estilos from './TelaDoMeuCadastro.module.css';
+import { TrocaDaSenha } from './TrocaDaSenha';
 
 /**
  * O que o órgão gestor sabe dele: a matrícula, as funções, o exame médico e
  * as férias e afastamentos — com o aviso do que vai vencer, antes de virar
  * motivo para ficar de fora da escala. Só leitura: quem muda o cadastro é o
- * órgão gestor (ADR-0014).
+ * órgão gestor (ADR-0014). A senha, ele mesmo troca (ADR-0025).
  */
 export function TelaDoMeuCadastro() {
   const cadastro = api.useQuery('get', '/api/eu');
@@ -24,7 +25,12 @@ export function TelaDoMeuCadastro() {
 
       {cadastro.isPending && <Carregando rotulo="Buscando o seu cadastro" />}
       {cadastro.isError && <AvisoDeProblema problema={comoProblema(cadastro.error)} />}
-      {cadastro.data && <Cadastro trabalhador={cadastro.data} hoje={hojeNoPorto()} />}
+      {cadastro.data && (
+        <>
+          <Cadastro trabalhador={cadastro.data} hoje={hojeNoPorto()} />
+          <TrocaDaSenha />
+        </>
+      )}
     </section>
   );
 }

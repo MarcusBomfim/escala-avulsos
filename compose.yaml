@@ -58,8 +58,8 @@ services:
       banco:
         condition: service_healthy
 
-  # A API, com a entrega dos recados e a vigia dos prazos rodando dentro
-  # dela. As chaves do push, quando houver, vêm do push.env.
+  # A API, com a entrega dos recados, a vigia dos prazos e a rotina do porto
+  # rodando dentro dela. As chaves do push, quando houver, vêm do push.env.
   api:
     image: ${REGISTRO:-escala-avulsos}-api:${VERSAO:-local}
     build:
@@ -69,6 +69,9 @@ services:
       <<: *identidade
       OTEL_EXPORTER_OTLP_ENDPOINT: http://observabilidade:18889
       ConnectionStrings__Escala: Host=banco;Database=escala_avulsos;Username=escala_aplicacao;Password=${SENHA_DA_APLICACAO:-aplicacao};GSS Encryption Mode=Disable
+      # O nginx, na rede do compose, diz quem pede; e a rotina abre e escala sozinha (ADR-0025, ADR-0027).
+      Acesso__RedesDoProxy__0: 172.16.0.0/12
+      Rotina__Ligada: 'true'
     env_file:
       - path: push.env
         required: false

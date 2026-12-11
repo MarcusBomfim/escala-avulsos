@@ -25,7 +25,7 @@ describe('as áreas do aplicativo', () => {
   test('cada papel vê as áreas dele: o trabalhador, as cinco; o escalador e o operador, o quadro', () => {
     expect(entradasDoMenu('trabalhador').map((entrada) => entrada.rotulo)).toEqual([
       'Minha escala',
-      'Habilitar',
+      'Escalas abertas',
       'Recados',
       'Meu mês',
       'Meus dados',

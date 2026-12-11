@@ -1082,6 +1082,160 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/acesso/entrada': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Sem token: é aqui que ele se consegue. A conta das senhas erradas é só deste acesso: se outra tentativa gravou no meio, o servidor lê de novo e confere outra vez. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PedidoDeEntrada'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AcessoResposta'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acesso/primeiro': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Sem token: o trabalhador ainda não tem senha. A matrícula identifica o acesso: o segundo primeiro acesso é recusado com 409. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PedidoDePrimeiroAcesso'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AcessoResposta'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/acesso/senha': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** @description A conta das senhas erradas é só deste acesso: se outra tentativa gravou no meio, o servidor lê de novo e confere outra vez. */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PedidoDeTrocaDeSenha'];
+        };
+      };
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/trabalhadores/{matricula}/acesso': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Apagar o acesso não depende do que mais mudou nele: sem acesso, o trabalhador faz o primeiro de novo. */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          matricula: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/eu': {
     parameters: {
       query?: never;
@@ -1342,6 +1496,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AcessoResposta: {
+      token: string;
+      /** Format: date-time */
+      venceEm: string;
+      papel: string;
+      nome: string;
+    };
     AsoResposta: {
       /** Format: date */
       emitidoEm: string;
@@ -1554,11 +1715,25 @@ export interface components {
       /** Format: date-time */
       em: null | string;
       opcoes: components['schemas']['OpcaoDeFuncao'][];
+      navios: components['schemas']['NavioDaEscalaResposta'][];
+      vagas: components['schemas']['VagasDaFuncaoResposta'][];
+      /** Format: int32 */
+      habilitados: number;
+      escalaFeita: boolean;
+      previa: null | components['schemas']['PreviaResposta'];
     };
     MotivoResposta: {
       tipo: components['schemas']['TipoDeMotivoNaEscala'];
       funcao: null | string;
       descricao: string;
+    };
+    NavioDaEscalaResposta: {
+      navio: components['schemas']['NavioResposta'];
+      local: components['schemas']['LocalResposta'];
+      operador: components['schemas']['OperadorResposta'];
+      ternos: components['schemas']['TernoResposta'][];
+      /** Format: int32 */
+      totalDeVagas: number;
     };
     NavioDaRequisicao: {
       nome: string;
@@ -1622,8 +1797,21 @@ export interface components {
     };
     /** @enum {unknown} */
     OrigemDoAnuncio: 'Escalacoes' | 'Escalas' | 'Requisicoes' | 'Avisos' | null;
+    PedidoDeEntrada: {
+      login: string;
+      senha: string;
+    };
     PedidoDeHabilitacao: {
       funcoes: string[];
+    };
+    PedidoDePrimeiroAcesso: {
+      matricula: string;
+      cpf: string;
+      senha: string;
+    };
+    PedidoDeTrocaDeSenha: {
+      atual: string;
+      nova: string;
     };
     PeriodoResposta: {
       /** Format: date */
@@ -1644,6 +1832,12 @@ export interface components {
       funcao: string;
       /** Format: int32 */
       posicao: number;
+    };
+    PreviaResposta: {
+      /** Format: date-time */
+      em: string;
+      entraria: boolean;
+      situacao: components['schemas']['SituacaoResposta'];
     };
     QuadroResposta: {
       periodo: components['schemas']['PeriodoResposta'];
@@ -1768,6 +1962,13 @@ export interface components {
       navio: components['schemas']['NavioResposta'];
       local: components['schemas']['LocalResposta'];
       operador: components['schemas']['OperadorResposta'];
+    };
+    VagasDaFuncaoResposta: {
+      funcao: string;
+      /** Format: int32 */
+      vagas: number;
+      /** Format: int32 */
+      habilitados: number;
     };
     VagasPedidas: {
       funcao: string;

@@ -94,4 +94,33 @@ describe('meus dados', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('A matrícula 4127 não está no cadastro.');
   });
+
+  test('troca a senha conferindo a de agora; as duas novas precisam ser iguais', async () => {
+    let pedido: unknown;
+    responder(cadastroDoAntonio);
+    servidor.use(
+      http.put('/api/acesso/senha', async ({ request }) => {
+        pedido = await request.json();
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    abrir('/meus-dados');
+
+    await userEvent.type(await screen.findByLabelText('Senha de agora'), '280419');
+    await userEvent.type(screen.getByLabelText('Senha nova'), 'maré-alta-77');
+    await userEvent.type(screen.getByLabelText('Repita a senha nova'), 'maré-alta');
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar a senha' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('As duas senhas não são iguais.');
+
+    await userEvent.type(screen.getByLabelText('Repita a senha nova'), '-77');
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar a senha' }));
+
+    expect(
+      await screen.findByText('Pronto: a senha foi trocada. Na próxima entrada, use a nova.'),
+    ).toBeInTheDocument();
+    expect(pedido).toEqual({ atual: '280419', nova: 'maré-alta-77' });
+    expect(await problemasDeAcessibilidade()).toEqual([]);
+  });
 });

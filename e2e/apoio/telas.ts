@@ -1,7 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { acertarORelogio } from './api';
-import { tokenDoEscalador, tokenDoTrabalhador } from './identidade';
+import { acertarORelogio, cpfDaMatricula } from './api';
+import { SenhaDoEscalador, SenhaDoTrabalhador } from './identidade';
+import { Api } from './pilha';
 
 /*
  * O celular nas mãos do trabalhador: entrar, acertar a hora, conferir a
@@ -32,22 +33,44 @@ export async function noRelogio(page: Page, agora: string): Promise<void> {
   }
 }
 
-/** Entra pela tela de entrada, como uma pessoa entraria, e vai para o endereço. */
+/**
+ * A senha do trabalhador, criada no primeiro acesso pela API, uma vez só: a
+ * tela do primeiro acesso tem o teste dela; aqui, só entrar.
+ */
+async function comSenha(page: Page, quem: Quem): Promise<void> {
+  const resposta = await page.request.post(`${Api}/api/acesso/primeiro`, {
+    data: {
+      matricula: String(quem.matricula),
+      cpf: cpfDaMatricula(quem.matricula),
+      senha: SenhaDoTrabalhador,
+    },
+  });
+
+  expect([200, 409], `primeiro acesso da ${String(quem.matricula)}: ${await resposta.text()}`).toContain(
+    resposta.status(),
+  );
+}
+
+/** Entra pela tela de entrada, com a matrícula e a senha, como uma pessoa entraria, e vai para o endereço. */
 export async function entrar(page: Page, quem: Quem, endereco = '/'): Promise<void> {
+  await comSenha(page, quem);
   await page.goto(endereco);
   await expect(page).toHaveURL(/\/entrar/);
 
-  await page.getByLabel('Token de acesso').fill(tokenDoTrabalhador(quem.matricula, quem.nome));
+  await page.getByLabel('Matrícula').fill(String(quem.matricula));
+  await page.getByLabel('Senha', { exact: true }).fill(SenhaDoTrabalhador);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page.getByText(`Matrícula ${quem.matricula}`)).toBeVisible();
+  await expect(page.getByText(`Matrícula ${String(quem.matricula)}`)).toBeVisible();
 }
 
-/** Entra como o órgão gestor: a tela é o quadro (ADR-0021). */
+/** Entra como o órgão gestor, pelo usuário e pela senha: a tela é o quadro (ADR-0021). */
 export async function entrarNoQuadro(page: Page): Promise<void> {
   await page.goto('/');
   await expect(page).toHaveURL(/\/entrar/);
 
-  await page.getByLabel('Token de acesso').fill(tokenDoEscalador());
+  await page.getByRole('button', { name: 'Escalador ou operador' }).click();
+  await page.getByLabel('Usuário').fill('escalador');
+  await page.getByLabel('Senha', { exact: true }).fill(SenhaDoEscalador);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/quadro$/);
 }

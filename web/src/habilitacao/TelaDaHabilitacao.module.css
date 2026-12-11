@@ -2,3 +2,44 @@
   display: grid;
   gap: 1rem;
 }
+
+/*
+ * A escolha do dia, nas abas do sistema de hoje: cinza, com o dia escolhido
+ * em azul-escuro. Rola de lado quando os dias não cabem, sem quebrar linha.
+ */
+.dias {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding-bottom: 0.25rem;
+  overflow-x: auto;
+}
+
+.dias button {
+  display: grid;
+  flex: 1 0 auto;
+  gap: 0.1rem;
+  justify-items: center;
+  min-width: 6.5rem;
+  min-height: 3.5rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--aba-borda);
+  border-radius: var(--raio);
+  background: var(--aba);
+  color: var(--aba-texto);
+}
+
+.dias button[aria-pressed='true'] {
+  border-color: var(--aba-ativa);
+  background: var(--aba-ativa);
+  color: var(--aba-ativa-texto);
+}
+
+.dia {
+  font-weight: 700;
+}
+
+.quantas {
+  font-size: 0.85rem;
+  font-weight: 400;
+}

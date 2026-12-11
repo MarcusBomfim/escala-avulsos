@@ -21,7 +21,8 @@ internal sealed class DocumentacaoDaApi : IOpenApiDocumentTransformer, IOpenApiO
         document.Info.Description =
             "A escala do trabalhador portuário avulso: o cadastro, as requisições dos operadores, a habilitação, a escala, " +
             "a presença e a falta, a frequência e o extrato. Toda chamada leva um JWT com o papel de quem pede — e a matrícula " +
-            "do trabalhador, ou o CNPJ do operador; os erros vêm em ProblemDetails (RFC 9457).";
+            "do trabalhador, ou o CNPJ do operador —, menos a entrada pela senha e o primeiro acesso, que o emitem; " +
+            "os erros vêm em ProblemDetails (RFC 9457).";
 
         document.Components ??= new OpenApiComponents();
         document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
@@ -30,7 +31,7 @@ internal sealed class DocumentacaoDaApi : IOpenApiDocumentTransformer, IOpenApiO
             Type = SecuritySchemeType.Http,
             Scheme = "bearer",
             BearerFormat = "JWT",
-            Description = "Token do provedor de identidade, com as reivindicações role e, conforme o papel, matricula ou cnpj.",
+            Description = "Token emitido pela entrada com a senha (POST /api/acesso/entrada), ou por um provedor de identidade, com as reivindicações role e, conforme o papel, matricula ou cnpj.",
         };
 
         document.Security ??= [];
@@ -57,6 +58,13 @@ internal sealed class DocumentacaoDaApi : IOpenApiDocumentTransformer, IOpenApiO
                 operation,
                 Cabecalhos.ChaveDeIdempotencia,
                 "Um valor único por operação — um UUID —, repetido em cada nova tentativa. A repetição recebe a resposta da primeira vez.");
+        }
+
+        if (metadados.OfType<AbertoParaQuemNaoEntrou>().FirstOrDefault() is { } aberto)
+        {
+            // Sem token: o requisito de segurança vazio tira deste endpoint o Bearer do documento.
+            operation.Security = [];
+            operation.Description = string.IsNullOrEmpty(operation.Description) ? aberto.Motivo : $"{operation.Description} {aberto.Motivo}";
         }
 
         if (metadados.OfType<DispensaAVersaoLida>().FirstOrDefault() is { } dispensa)

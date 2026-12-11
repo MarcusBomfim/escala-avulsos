@@ -9,6 +9,8 @@ import {
   manhaDeDezembro,
   noiteQueNaoAbriu,
   tardeAberta,
+  tardeComEscala,
+  tardeDeFora,
   tardeHabilitado,
 } from '../testes/exemplosDaHabilitacao';
 import { servidor } from '../testes/servidor';
@@ -28,22 +30,81 @@ function responder(lista: Esquemas['MinhaHabilitacaoResposta'][]) {
 
 const tarde = () => screen.findByRole('article', { name: /^Hoje, quinta-feira, 5 de novembro, Tarde/ });
 
-describe('habilitar', () => {
-  test('as escalações abertas, cada uma com a janela e as funções dele já marcadas', async () => {
+describe('as escalas abertas', () => {
+  test('dia a dia, cada uma com a janela e as funções dele já marcadas', async () => {
     responder([tardeAberta, noiteQueNaoAbriu]);
     abrir('/habilitacao');
 
     const daTarde = await tarde();
-    const daNoite = screen.getByRole('article', { name: /^Amanhã, sexta-feira, 6 de novembro, Noite/ });
 
+    expect(screen.getByRole('heading', { name: 'Escalas abertas', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hoje 1 turno' })).toHaveAttribute('aria-pressed', 'true');
     expect(daTarde).toHaveTextContent('Habilitação aberta');
     expect(daTarde).toHaveTextContent('A habilitação fecha hoje, às 10h.');
     expect(within(daTarde).getByRole('checkbox', { name: 'Estivador' })).toBeChecked();
     expect(within(daTarde).getByRole('checkbox', { name: 'Sinaleiro' })).toBeChecked();
-    expect(daNoite).toHaveTextContent('A habilitação abre amanhã, às 7h, e fecha amanhã, às 16h.');
-    expect(within(daNoite).queryByRole('checkbox')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Habilitar' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('article', { name: /^Amanhã/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Escalas abertas' })).toHaveAttribute('aria-current', 'page');
     expect(await problemasDeAcessibilidade()).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Amanhã 1 turno' }));
+    const daNoite = screen.getByRole('article', { name: /^Amanhã, sexta-feira, 6 de novembro, Noite/ });
+
+    expect(daNoite).toHaveTextContent('A habilitação abre amanhã, às 7h, e fecha amanhã, às 16h.');
+    expect(daNoite).toHaveTextContent('Nenhum navio pediu gente para este período ainda.');
+    expect(within(daNoite).queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  test('o quadro das vagas mostra cada função com a fila, e os navios abrem com o terminal e os ternos', async () => {
+    responder([tardeAberta]);
+    abrir('/habilitacao');
+    const daTarde = await tarde();
+    const quadro = within(daTarde).getByRole('list', { name: 'Vagas e habilitados por função' });
+
+    expect(daTarde).toHaveTextContent('1 navio, 3 vagas, 5 habilitados');
+    expect(
+      within(quadro)
+        .getAllByRole('listitem')
+        .map((funcao) => funcao.textContent),
+    ).toEqual(['SinaleiroSobra vaga: 1 vaga e 1 habilitado', 'Estivador2 vagas para 5 habilitados']);
+
+    await userEvent.click(within(daTarde).getByText('Ver o navio'));
+
+    expect(daTarde).toHaveTextContent('Atlântico Sul IMO 9876543');
+    expect(daTarde).toHaveTextContent('Terminal Cais Leste, berço 4');
+    expect(daTarde).toHaveTextContent('Cais Forte Operações Portuárias');
+    expect(daTarde).toHaveTextContent('1 terno: Sinaleiro 1, Estivador 2');
+    expect(await problemasDeAcessibilidade()).toEqual([]);
+  });
+
+  test('habilitado, a prévia diz se ele entraria, e onde; ou por que ficaria de fora', async () => {
+    responder([tardeHabilitado]);
+    const { unmount } = abrir('/habilitacao');
+    const previa = within(await tarde()).getByRole('region', { name: 'Prévia da escala' });
+
+    expect(previa).toHaveTextContent('Se a escala saísse agora');
+    expect(previa).toHaveTextContent('Você entraria como sinaleiro, no terno 1 do navio Atlântico Sul.');
+    expect(previa).toHaveTextContent('Conta feita às 8h.');
+    expect(within(await tarde()).getAllByText(/\(você está nesta fila\)/)).toHaveLength(2);
+    unmount();
+
+    responder([tardeDeFora]);
+    abrir('/habilitacao');
+
+    expect(within(await tarde()).getByRole('region', { name: 'Prévia da escala' })).toHaveTextContent(
+      'Você ficaria de fora: como sinaleiro, o rodízio parou 1 posição antes da sua vez; como estivador, o rodízio parou 3 posições antes da sua vez.',
+    );
+  });
+
+  test('feita a escala, a prévia some e as funções não se trocam mais', async () => {
+    responder([tardeComEscala]);
+    abrir('/habilitacao');
+    const daTarde = await tarde();
+
+    expect(daTarde).toHaveTextContent('A escala saiu');
+    expect(daTarde).toHaveTextContent('Veja se você entrou na tela Minha escala.');
+    expect(within(daTarde).queryByRole('region', { name: 'Prévia da escala' })).not.toBeInTheDocument();
+    expect(within(daTarde).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   test('habilitar-se manda as funções marcadas, sem versão, e diz como ficou', async () => {
@@ -135,12 +196,10 @@ describe('habilitar', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('fechou em 05/11/2026, às 10h.');
   });
 
-  test('sem escalação aberta, diz que o órgão gestor ainda vai abrir', async () => {
+  test('sem escala aberta, diz que o órgão gestor ainda vai abrir', async () => {
     responder([]);
     abrir('/habilitacao');
 
-    expect(
-      await screen.findByText('Nenhuma escalação aberta para a sua categoria agora.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma escala aberta para a sua categoria agora.')).toBeInTheDocument();
   });
 });

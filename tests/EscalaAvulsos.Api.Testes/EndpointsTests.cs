@@ -37,13 +37,30 @@ public sealed partial class EndpointsTests(BancoDeTestes bancos) : TestesDaApi(b
     }
 
     [Fact]
-    public void Todo_endpoint_exige_uma_politica_com_nome_e_nenhum_e_anonimo()
+    public void Todo_endpoint_exige_uma_politica_com_nome_menos_os_da_entrada_que_dizem_por_que_e_tem_limite_de_tentativas()
     {
         Assert.All(DaApi(), endpoint =>
         {
-            Assert.Null(endpoint.Metadata.GetMetadata<IAllowAnonymous>());
+            if (endpoint.Metadata.GetMetadata<AbertoParaQuemNaoEntrou>() is { } aberto)
+            {
+                Assert.NotNull(endpoint.Metadata.GetMetadata<IAllowAnonymous>());
+                Assert.False(string.IsNullOrWhiteSpace(aberto.Motivo));
+                Assert.Equal(ConvencoesDaEntrada.LimiteDasTentativas, endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>()?.PolicyName);
+
+                return;
+            }
+
+            Assert.True(endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null, $"{Descrever(endpoint)} é anônimo sem dizer por quê.");
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), dado => !string.IsNullOrEmpty(dado.Policy));
         });
+    }
+
+    [Fact]
+    public void So_a_entrada_pela_senha_e_o_primeiro_acesso_ficam_abertos()
+    {
+        Assert.Equal(
+            ["POST /api/acesso/entrada", "POST /api/acesso/primeiro"],
+            DaApi().Where(endpoint => endpoint.Metadata.GetMetadata<AbertoParaQuemNaoEntrou>() is not null).Select(Descrever).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -95,6 +112,11 @@ public sealed partial class EndpointsTests(BancoDeTestes bancos) : TestesDaApi(b
             {
                 Assert.Contains(dispensa.Motivo, operacao!["description"]?.GetValue<string>() ?? string.Empty, StringComparison.Ordinal);
             }
+
+            // Os abertos levam o requisito de segurança vazio: quem gera o cliente sabe que ali não vai token.
+            Assert.Equal(
+                endpoint.Metadata.GetMetadata<AbertoParaQuemNaoEntrou>() is not null,
+                operacao!["security"] is JsonArray { Count: 0 });
         }
     }
 }

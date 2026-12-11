@@ -52,3 +52,23 @@ internal static class ConvencoesDosEndpoints
     public static RouteHandlerBuilder DispensandoAVersaoLida(this RouteHandlerBuilder endpoint, string motivo) =>
         endpoint.WithMetadata(new DispensaAVersaoLida(motivo));
 }
+
+/// <summary>
+/// Marca o endpoint aberto a quem ainda não entrou — a entrada pela senha e o
+/// primeiro acesso —, com o limite de tentativas por endereço (ADR-0025). É o
+/// único jeito de um endpoint ficar sem política: os testes conferem.
+/// </summary>
+public sealed record AbertoParaQuemNaoEntrou(string Motivo);
+
+internal static class ConvencoesDaEntrada
+{
+    /// <summary>O nome da política de limite das tentativas de entrar.</summary>
+    public const string LimiteDasTentativas = "tentativas-de-entrar";
+
+    /// <summary>Sem token, com o limite de tentativas por endereço, e o motivo na documentação.</summary>
+    public static RouteHandlerBuilder AbertoParaQuemNaoEntrou(this RouteHandlerBuilder endpoint, string motivo) =>
+        endpoint
+            .AllowAnonymous()
+            .RequireRateLimiting(LimiteDasTentativas)
+            .WithMetadata(new AbertoParaQuemNaoEntrou(motivo));
+}

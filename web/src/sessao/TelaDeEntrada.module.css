@@ -11,7 +11,7 @@
 /* O cartão da entrada do sistema de hoje: branco, com a sombra, no meio da tela. */
 .cartao {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.9rem;
   padding: 1.5rem 1.25rem;
   border: 1px solid var(--rotulo-borda);
   border-radius: 12px;
@@ -43,21 +43,51 @@
   height: 1.5rem;
 }
 
+/* As abas do sistema de hoje: cinza, com a escolhida em azul-escuro. */
+.abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.abas button {
+  min-height: 3rem;
+  padding: 0.5rem;
+  border: 1px solid var(--aba-borda);
+  border-radius: var(--raio) var(--raio) 0 0;
+  background: var(--aba);
+  color: var(--aba-texto);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.abas button[aria-pressed='true'] {
+  border-color: var(--aba-ativa);
+  background: var(--aba-ativa);
+  color: var(--aba-ativa-texto);
+}
+
 .cartao h1 {
-  margin: 0;
+  margin: 0.25rem 0 0;
   font-size: 1.6rem;
   font-weight: 400;
   text-align: center;
 }
 
 .chamada {
-  margin: 0 0 0.5rem;
+  margin: 0;
   color: var(--texto-suave);
   text-align: center;
 }
 
+.campo {
+  display: grid;
+  gap: 0.35rem;
+}
+
 /* O rótulo pequeno em letra de forma em cima do campo, como "USUÁRIO" e "SENHA" lá. */
-.cartao label {
+.campo label {
   color: var(--texto-suave);
   font-size: 0.85rem;
   font-weight: 700;
@@ -65,22 +95,47 @@
   text-transform: uppercase;
 }
 
-.cartao textarea {
+.campo input {
   width: 100%;
-  padding: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.6rem 0.75rem;
   border: 2px solid var(--borda-forte);
   border-radius: 4px;
   background: var(--superficie);
   color: var(--texto);
-  font: 0.85rem/1.4 var(--fonte-mono);
-  resize: vertical;
+  font: inherit;
+  font-size: 1.25rem;
+  letter-spacing: 0.03em;
 }
 
-.cartao textarea:focus-visible {
+.campo input:focus-visible {
   border-color: var(--destaque);
 }
 
-.cartao button {
+.campo input::placeholder {
+  color: var(--texto-suave);
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+/* A senha e o botão de mostrar, lado a lado, da mesma altura. */
+.senha {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem;
+}
+
+.senha button {
+  min-width: 6.5rem;
+}
+
+.regra {
+  margin: -0.4rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+.cartao > button {
   justify-self: stretch;
 }
 
@@ -95,23 +150,29 @@
 
 .erro {
   margin: 0;
-  color: var(--perigo);
+  padding: 0.75rem 1rem;
+  border-left: 6px solid var(--perigo);
+  background: var(--perigo-fundo);
+  color: var(--texto);
   font-weight: 700;
 }
 
-.ajuda {
-  margin: 0.5rem 0 0;
-  color: var(--texto-suave);
-  font-size: 0.85rem;
+/* A primeira vez, separada da entrada pela linha: é outro caminho, para quem ainda não tem senha. */
+.primeiraVez {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--barra-borda);
 }
 
-.ajuda code {
-  display: block;
-  margin-top: 0.4rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--rotulo-borda);
-  border-radius: 4px;
-  background: var(--superficie-2);
-  font-family: var(--fonte-mono);
-  overflow-wrap: anywhere;
+.primeiraVez p {
+  margin: 0;
+}
+
+.ajuda {
+  margin: 0.25rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+  text-align: center;
 }

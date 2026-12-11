@@ -40,7 +40,7 @@ export function vaga(funcao: string, terno = 1): Esquemas['VagaResposta'] {
   };
 }
 
-function situacao(
+export function situacao(
   matricula: number,
   nome: string,
   frase: string,

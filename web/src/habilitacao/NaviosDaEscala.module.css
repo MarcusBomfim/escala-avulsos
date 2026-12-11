@@ -1,0 +1,62 @@
+.navios {
+  justify-self: stretch;
+  border: 2px solid var(--borda);
+  border-radius: var(--raio);
+}
+
+/* O "ver" da largura toda, com 48px de altura: um alvo fácil de tocar. */
+.navios summary {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.5rem 0.9rem;
+  color: var(--destaque);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.navios[open] summary {
+  border-bottom: 1px solid var(--borda);
+}
+
+.navios ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navio {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.navio + .navio {
+  border-top: 1px solid var(--borda);
+}
+
+.navio p {
+  margin: 0;
+}
+
+.nome {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.imo,
+.empresa {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.imo {
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.nenhum {
+  margin: 0;
+  color: var(--texto-suave);
+}

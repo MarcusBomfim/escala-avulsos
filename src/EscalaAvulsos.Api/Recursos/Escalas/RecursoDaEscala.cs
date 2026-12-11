@@ -38,39 +38,20 @@ public sealed class RecursoDaEscala : IRecursoDaApi
     }
 
     /// <summary>
-    /// Lê o que a escala precisa — a escalação, as requisições do período, os
-    /// habilitados, o rodízio da categoria e as jornadas deles —, escala pelo
-    /// domínio e grava com a versão do rodízio que leu (ADR-0013).
+    /// Faz a escala da escalação pelo domínio e grava com a versão do rodízio
+    /// que leu (ADR-0013) — a mesma feitura que a rotina do porto usa quando
+    /// a habilitação fecha (ADR-0027).
     /// </summary>
     private static async Task<Created<EscalaResposta>> Fazer(
         string categoria,
         string dia,
         string turno,
-        RepositorioDeEscalacoes escalacoes,
-        RepositorioDeRequisicoes requisicoes,
-        RepositorioDeTrabalhadores trabalhadores,
-        RepositorioDeEscalas escalas,
-        ConfiguracaoDoPorto porto,
-        TimeProvider relogio,
+        FeituraDaEscala feitura,
         HttpContext http,
         CancellationToken cancelamento)
     {
-        var daCategoria = categoria.ComoOpcao<Categoria>("categoria");
-        var periodo = TextosDoPedido.ComoPeriodo(dia, turno);
-
-        var escala = await Repeticao.AteGravar(async () =>
-        {
-            var escalacao = (await LeituraDaEscalacao.Ler(escalacoes, daCategoria, periodo, cancelamento)).Agregado;
-            var doPeriodo = await requisicoes.DoPeriodo(daCategoria, periodo, cancelamento);
-            var habilitados = await trabalhadores.Obter(escalacao.Habilitacoes.Select(habilitacao => habilitacao.Trabalhador), cancelamento);
-            var rodizio = await escalas.RodizioDa(daCategoria, cancelamento);
-            var jornadas = await escalas.JornadasPerto(habilitados.Select(trabalhador => trabalhador.Id), periodo, porto.Descanso, cancelamento);
-
-            var feita = Escalador.Escalar(escalacao, doPeriodo, habilitados, jornadas, rodizio.Agregado, porto.Descanso, relogio.GetUtcNow());
-            Etiquetas.Escrever(http, await escalas.Adicionar(feita, rodizio.Versao, cancelamento));
-
-            return feita;
-        });
+        var (escala, versao) = await feitura.Fazer(categoria.ComoOpcao<Categoria>("categoria"), TextosDoPedido.ComoPeriodo(dia, turno), cancelamento);
+        Etiquetas.Escrever(http, versao);
 
         return TypedResults.Created($"/api/escalas/{escala.Id}", EscalaResposta.De(escala));
     }

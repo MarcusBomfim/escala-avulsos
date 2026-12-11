@@ -38,16 +38,24 @@ internal static class Problemas
 
     public static readonly Problema RegraDoNegocio = new(422, Documentacao + "regra-do-negocio", "O pedido fere uma regra do trabalho portuário.");
 
+    public static readonly Problema SenhaNaoConfere = new(422, Documentacao + "senha-nao-confere", "A matrícula ou a senha não conferem.");
+
+    public static readonly Problema AcessoBloqueado = new(423, Documentacao + "acesso-bloqueado", "O acesso está bloqueado pelas senhas erradas.");
+
     public static readonly Problema ChaveReutilizada = new(422, Documentacao + "chave-reutilizada", "A chave de idempotência já foi usada em outro pedido.");
 
     public static readonly Problema VersaoAusente = new(428, Documentacao + "versao-ausente", "Falta a versão lida, no cabeçalho If-Match.");
 
+    public static readonly Problema MuitasTentativas = new(429, Documentacao + "muitas-tentativas", "Muitas tentativas seguidas: espere um minuto.");
+
     public static readonly Problema ErroInterno = new(500, Documentacao + "erro-interno", "Erro interno.");
 
-    /// <summary>Os problemas que o próprio ASP.NET produz sem exceção — 401, 403, 404, 405, 415 —, pelo status.</summary>
+    public static readonly Problema EntradaDesligada = new(503, Documentacao + "entrada-desligada", "A entrada pela senha não está ligada neste servidor.");
+
+    /// <summary>Os problemas que o próprio ASP.NET produz sem exceção — 401, 403, 404, 405, 415, e o 429 do limite das tentativas —, pelo status.</summary>
     private static readonly Dictionary<int, Problema> DoFramework = new[]
     {
-        NaoAutenticado, SemPermissao, NaoEncontrado, MetodoNaoPermitido, TipoNaoSuportado,
+        NaoAutenticado, SemPermissao, NaoEncontrado, MetodoNaoPermitido, TipoNaoSuportado, MuitasTentativas,
     }.ToDictionary(problema => problema.Status);
 
     /// <summary>

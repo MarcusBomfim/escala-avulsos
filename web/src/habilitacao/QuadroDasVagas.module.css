@@ -1,0 +1,64 @@
+.quadro {
+  justify-self: stretch;
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0.9rem 0.9rem 1rem;
+  border: 1px solid var(--rotulo-borda);
+  border-radius: var(--raio);
+  background: var(--superficie-2);
+  list-style: none;
+}
+
+/* O nome da função, a fila por escrito e a régua, um embaixo do outro: no celular, nada aperta o nome. */
+.funcao {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.nome {
+  font-weight: 700;
+}
+
+.minha {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.fila {
+  color: var(--texto-suave);
+}
+
+/*
+ * A régua: o trilho é a fila inteira, o azul é o que cabe nas vagas. Com
+ * a fila menor que as vagas, o trilho fica todo verde: sobra vaga.
+ */
+.regua {
+  display: block;
+  height: 0.6rem;
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  background: var(--superficie);
+  overflow: hidden;
+}
+
+.cabe,
+.sobra {
+  display: block;
+  height: 100%;
+}
+
+.cabe {
+  background: var(--destaque);
+}
+
+.sobra {
+  background: var(--sucesso);
+}
+
+@media (forced-colors: active) {
+  .cabe,
+  .sobra {
+    background: Highlight;
+  }
+}

@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Escala dos Avulsos",
-    "description": "A escala do trabalhador portuário avulso: o cadastro, as requisições dos operadores, a habilitação, a escala, a presença e a falta, a frequência e o extrato. Toda chamada leva um JWT com o papel de quem pede — e a matrícula do trabalhador, ou o CNPJ do operador; os erros vêm em ProblemDetails (RFC 9457).",
+    "description": "A escala do trabalhador portuário avulso: o cadastro, as requisições dos operadores, a habilitação, a escala, a presença e a falta, a frequência e o extrato. Toda chamada leva um JWT com o papel de quem pede — e a matrícula do trabalhador, ou o CNPJ do operador —, menos a entrada pela senha e o primeiro acesso, que o emitem; os erros vêm em ProblemDetails (RFC 9457).",
     "version": "1.0.0"
   },
   "servers": [
@@ -1158,6 +1158,115 @@
         }
       }
     },
+    "/api/acesso/entrada": {
+      "post": {
+        "tags": [
+          "Acesso"
+        ],
+        "description": "Sem token: é aqui que ele se consegue. A conta das senhas erradas é só deste acesso: se outra tentativa gravou no meio, o servidor lê de novo e confere outra vez.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcessoResposta"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/acesso/primeiro": {
+      "post": {
+        "tags": [
+          "Acesso"
+        ],
+        "description": "Sem token: o trabalhador ainda não tem senha. A matrícula identifica o acesso: o segundo primeiro acesso é recusado com 409.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDePrimeiroAcesso"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcessoResposta"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/acesso/senha": {
+      "put": {
+        "tags": [
+          "Acesso"
+        ],
+        "description": "A conta das senhas erradas é só deste acesso: se outra tentativa gravou no meio, o servidor lê de novo e confere outra vez.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeTrocaDeSenha"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/trabalhadores/{matricula}/acesso": {
+      "delete": {
+        "tags": [
+          "Acesso"
+        ],
+        "description": "Apagar o acesso não depende do que mais mudou nele: sem acesso, o trabalhador faz o primeiro de novo.",
+        "parameters": [
+          {
+            "name": "matricula",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/eu": {
       "get": {
         "tags": [
@@ -1329,6 +1438,31 @@
   },
   "components": {
     "schemas": {
+      "AcessoResposta": {
+        "required": [
+          "token",
+          "venceEm",
+          "papel",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "venceEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "papel": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "AsoResposta": {
         "required": [
           "emitidoEm",
@@ -2094,7 +2228,12 @@
           "habilitado",
           "funcoes",
           "em",
-          "opcoes"
+          "opcoes",
+          "navios",
+          "vagas",
+          "habilitados",
+          "escalaFeita",
+          "previa"
         ],
         "type": "object",
         "properties": {
@@ -2133,6 +2272,35 @@
             "items": {
               "$ref": "#/components/schemas/OpcaoDeFuncao"
             }
+          },
+          "navios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavioDaEscalaResposta"
+            }
+          },
+          "vagas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VagasDaFuncaoResposta"
+            }
+          },
+          "habilitados": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "escalaFeita": {
+            "type": "boolean"
+          },
+          "previa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PreviaResposta"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -2156,6 +2324,38 @@
           },
           "descricao": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NavioDaEscalaResposta": {
+        "required": [
+          "navio",
+          "local",
+          "operador",
+          "ternos",
+          "totalDeVagas"
+        ],
+        "type": "object",
+        "properties": {
+          "navio": {
+            "$ref": "#/components/schemas/NavioResposta"
+          },
+          "local": {
+            "$ref": "#/components/schemas/LocalResposta"
+          },
+          "operador": {
+            "$ref": "#/components/schemas/OperadorResposta"
+          },
+          "ternos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TernoResposta"
+            }
+          },
+          "totalDeVagas": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -2397,6 +2597,22 @@
           null
         ]
       },
+      "PedidoDeEntrada": {
+        "required": [
+          "login",
+          "senha"
+        ],
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "senha": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "PedidoDeHabilitacao": {
         "required": [
           "funcoes"
@@ -2408,6 +2624,42 @@
             "items": {
               "type": "string"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PedidoDePrimeiroAcesso": {
+        "required": [
+          "matricula",
+          "cpf",
+          "senha"
+        ],
+        "type": "object",
+        "properties": {
+          "matricula": {
+            "type": "string"
+          },
+          "cpf": {
+            "type": "string"
+          },
+          "senha": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PedidoDeTrocaDeSenha": {
+        "required": [
+          "atual",
+          "nova"
+        ],
+        "type": "object",
+        "properties": {
+          "atual": {
+            "type": "string"
+          },
+          "nova": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -2473,6 +2725,27 @@
           "posicao": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreviaResposta": {
+        "required": [
+          "em",
+          "entraria",
+          "situacao"
+        ],
+        "type": "object",
+        "properties": {
+          "em": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entraria": {
+            "type": "boolean"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoResposta"
           }
         },
         "additionalProperties": false
@@ -2957,6 +3230,28 @@
         },
         "additionalProperties": false
       },
+      "VagasDaFuncaoResposta": {
+        "required": [
+          "funcao",
+          "vagas",
+          "habilitados"
+        ],
+        "type": "object",
+        "properties": {
+          "funcao": {
+            "type": "string"
+          },
+          "vagas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "habilitados": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "VagasPedidas": {
         "required": [
           "funcao",
@@ -3017,7 +3312,7 @@
     "securitySchemes": {
       "Bearer": {
         "type": "http",
-        "description": "Token do provedor de identidade, com as reivindicações role e, conforme o papel, matricula ou cnpj.",
+        "description": "Token emitido pela entrada com a senha (POST /api/acesso/entrada), ou por um provedor de identidade, com as reivindicações role e, conforme o papel, matricula ou cnpj.",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       }
@@ -3043,6 +3338,9 @@
     },
     {
       "name": "Trabalhadores"
+    },
+    {
+      "name": "Acesso"
     },
     {
       "name": "Quadro"

@@ -104,6 +104,19 @@ export function diaParaQuemLe(dia: string, hoje: string): string {
   return comMaiuscula(relativo ? `${relativo}, ${diaPorExtenso(dia)}` : diaPorExtenso(dia));
 }
 
+/** O dia curto, para a escolha do dia: "Hoje", "Amanhã", "Sábado, 7". */
+export function diaCurto(dia: string, hoje: string): string {
+  const relativo = perto(dia, hoje);
+
+  if (relativo) {
+    return comMaiuscula(relativo);
+  }
+
+  const [semana = ''] = diaPorExtenso(dia).split(',');
+
+  return `${comMaiuscula(semana.replace('-feira', ''))}, ${String(Number(dia.slice(8, 10)))}`;
+}
+
 /** "10h", "12h40", "meio-dia", "meia-noite". */
 function horaPorExtenso({ hora, minuto }: NoPorto): string {
   if (minuto === 0 && (hora === 0 || hora === 12)) {
