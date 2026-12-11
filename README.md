@@ -5,7 +5,7 @@
 [![Entrega](https://github.com/MarcusBomfim/escala-avulsos/actions/workflows/entrega.yml/badge.svg)](https://github.com/MarcusBomfim/escala-avulsos/actions/workflows/entrega.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
-A escala do trabalhador portuário avulso, feita para o celular e para quem já não enxerga tão bem: o estivador abre o aplicativo e lê, numa frase, onde trabalha amanhã — ou por que ficou de fora, e até quando. Por trás da tela, o que a escala precisa saber: quem pode trabalhar em cada função, o pedido do operador portuário, o rodízio, o descanso entre jornadas, a frequência e o extrato, guardados num PostgreSQL que não deixa ninguém em duas jornadas, uma API em que cada um entra com o seu papel, e o aplicativo do trabalhador, com letra que cresce num toque, contraste alto, a escala lida em voz alta, e que abre sem sinal no cais. A escala que sai aparece sozinha na tela aberta e chega ao celular como notificação, e o órgão gestor e o operador acompanham o quadro de cada período ao vivo. Tudo em contêineres, observado pelo OpenTelemetry, e com as imagens testadas no Chrome antes de serem publicadas.
+A escala do trabalhador portuário avulso, feita para o celular e para quem já não enxerga tão bem: o estivador abre o aplicativo e lê, numa frase, onde trabalha amanhã — ou por que ficou de fora, e até quando. Por trás da tela, o que a escala precisa saber: quem pode trabalhar em cada função, o pedido do operador portuário, o rodízio, o descanso entre jornadas, a frequência e o extrato, guardados num PostgreSQL que não deixa ninguém em duas jornadas, uma API em que cada um entra com o seu papel — o trabalhador pela matrícula e pela senha —, e o aplicativo do trabalhador, com letra que cresce num toque, contraste alto, a escala lida em voz alta, e que abre sem sinal no cais. As escalas dos próximos dias abrem sozinhas, cada uma com os navios, as vagas de cada função e a fila de habilitados, e quem se habilitou vê se entraria se a escala saísse agora. A escala que sai aparece sozinha na tela aberta e chega ao celular como notificação, e o órgão gestor e o operador acompanham o quadro de cada período ao vivo. Tudo em contêineres, observado pelo OpenTelemetry, e com as imagens testadas no Chrome antes de serem publicadas.
 
 C# 14 · .NET 10 · ASP.NET Core · EF Core 10 · PostgreSQL 17 · OpenAPI · React 19 · TypeScript · PWA · TanStack Query · Vitest · Playwright · axe · Testcontainers · xUnit v3 · OpenTelemetry · Docker · nginx · GitHub Actions
 
@@ -244,10 +244,12 @@ A mesma tarde, no aplicativo de cada um. As imagens saem do teste de ponta a pon
 
 | Às 8h, o Antônio se habilita | Às 10h05, a escala dele | O Carlos, de fora |
 |---|---|---|
-| ![As escalações abertas, com as funções do Antônio já marcadas e a habilitação fechando às 10h](docs/imagens/habilitar.png) | ![O cartão da tarde de quinta: você vai trabalhar, sinaleiro no terno 1, navio Atlântico Sul, Terminal Cais Leste, berço 4](docs/imagens/minha-escala.png) | ![O cartão do Carlos: você ficou de fora, com os motivos e o primeiro lugar na espera de sinaleiro e de estivador](docs/imagens/ficou-de-fora.png) |
+| ![A escala aberta da tarde de quinta: o Atlântico Sul, as vagas de sinaleiro e de estivador com a fila de habilitados, e as funções do Antônio já marcadas](docs/imagens/habilitar.png) | ![O cartão da tarde de quinta: você vai trabalhar, sinaleiro no terno 1, navio Atlântico Sul, Terminal Cais Leste, berço 4](docs/imagens/minha-escala.png) | ![O cartão do Carlos: você ficou de fora, com os motivos e o primeiro lugar na espera de sinaleiro e de estivador](docs/imagens/ficou-de-fora.png) |
 
 - **A escala primeiro**, numa tela: o dia e o horário por extenso, a situação num selo com a palavra, e tudo o que é preciso para chegar ao trabalho. O botão "Ouvir" lê o cartão em voz alta: "Hoje, quinta-feira, 5 de novembro, da uma da tarde às sete da noite. Você vai trabalhar como sinaleiro, no terno 1 do navio Atlântico Sul. Local: Terminal Cais Leste, berço 4."
-- **Habilitar-se é um toque**: o aplicativo mostra as escalações abertas, com as funções que ele pode escolher já marcadas, e as que não pode com o motivo — antes de ele tentar.
+- **Entra com o que já sabe**: a matrícula do crachá e a senha. Na primeira vez, ele cria a senha confirmando o CPF do cadastro.
+- **As escalas abertas, dia a dia**: cada período com os navios — o terminal, o berço, a empresa e os ternos —, as vagas de cada função com a fila de quem já se habilitou, "Sobra vaga" ou "12 vagas para 42 habilitados".
+- **Habilitar-se é um toque**: as funções que ele pode escolher já vêm marcadas, e as que não pode, com o motivo — antes de ele tentar. Habilitado, a prévia diz se ele entraria se a escala saísse agora, e onde: "Você entraria como sinaleiro, no terno 1 do navio Atlântico Sul".
 - **Desistir pergunta antes**, por inteiro: "Desistir da vaga de estivador de hoje, quinta-feira, 5 de novembro, das 13h às 19h?" Às 11h o Edson desiste, e no celular do Carlos a vaga já é dele.
 - **Sem sinal no cais**, o aplicativo abre, avisa que está sem internet, e mostra a escala que ficou guardada.
 
@@ -276,6 +278,7 @@ O projeto é construído em partes, cada uma entregue funcionando, testada e doc
 | 6 | O aplicativo do trabalhador, para o celular e para quem tem mais idade: "Minha escala" numa tela, letra grande, alto contraste, botões grandes, ouvir a escala, linguagem simples — com a acessibilidade conferida por teste | ✅ |
 | 7 | Avisos e tempo real: notificação quando sai a escala e antes de fechar a habilitação, a escala ao vivo e o painel do escalador e do operador | ✅ |
 | 8 | Observabilidade, Docker e entrega contínua | ✅ |
+| 9 | A entrada pela matrícula e pela senha, as escalas abertas com os navios, as vagas e a prévia, e a rotina do porto que abre e escala sozinha | ✅ |
 
 ## O que já está pronto
 
@@ -364,6 +367,17 @@ O projeto é construído em partes, cada uma entregue funcionando, testada e doc
 
 ![O rastro de uma escalação aberta no painel do OpenTelemetry: o pedido PUT e os dois comandos no PostgreSQL dentro dele](docs/imagens/rastro.png)
 
+**Parte 9 — a senha, as escalas abertas e a rotina do porto**
+
+- **A entrada pela matrícula e pela senha**, no lugar do token colado. A API guarda o resumo da senha, nunca a senha: PBKDF2-SHA512, com 210 mil voltas e um sal por senha. E emite o mesmo token de sempre, por 30 dias para o trabalhador e 12 horas para o escalador e o operador.
+- **O primeiro acesso confere o CPF do cadastro.** A matrícula que não existe e o CPF de outra pessoa dão a mesma resposta. Quem esqueceu a senha pede ao escalador para liberar um novo primeiro acesso, e ninguém fica sabendo a senha de ninguém.
+- **A senha fácil de lembrar, mas não de adivinhar**: sem 123456, sem o mesmo número repetido, sem a matrícula e sem o CPF.
+- **A senha errada diz quantas tentativas restam.** A quinta seguida bloqueia o acesso por quinze minutos, e a resposta diz a hora de tentar de novo. Cada endereço faz um número limitado de tentativas por minuto, no nginx e na API.
+- **As escalas abertas com o que decide**: os navios que pedem gente, as vagas de cada função somadas e quantos já se habilitaram nelas.
+- **A prévia**: a escala como sairia agora, pelo mesmo algoritmo e com o mesmo rodízio. Ela diz a quem se habilitou se entraria, e onde, ou por que ficaria de fora. A vez continua do rodízio: a prévia só a mostra antes.
+- **A rotina do porto**: a API abre sozinha as escalações dos próximos dias, de cada categoria que tem gente. E faz a escala quando a habilitação fecha, sem repetir o que já fez, mesmo com dois servidores ou com o escalador fazendo no mesmo minuto.
+- **Um porto de demonstração** num comando: 72 estivadores, três operadores com seus navios, as escalas dos próximos dois dias e a fila de habilitados. Os acessos do escalador e dos operadores saem no fim, e os dados são todos inventados.
+
 ## Decisões
 
 As decisões que mudam o desenho do sistema estão registradas em [`docs/adr`](docs/adr):
@@ -392,6 +406,9 @@ As decisões que mudam o desenho do sistema estão registradas em [`docs/adr`](d
 - [ADR-0022](docs/adr/0022-observabilidade.md) — a observabilidade: o OpenTelemetry, a saúde que olha o que é só da escala, e o que a escala mede.
 - [ADR-0023](docs/adr/0023-a-pilha-em-conteineres.md) — a pilha em contêineres: três imagens de um Dockerfile só, e o compose como produção em miniatura.
 - [ADR-0024](docs/adr/0024-a-entrega-continua.md) — a entrega contínua: as imagens testadas são as publicadas.
+- [ADR-0025](docs/adr/0025-a-entrada-pela-matricula-e-pela-senha.md) — a entrada pela matrícula e pela senha: o primeiro acesso com o CPF, o resumo lento da senha e o bloqueio depois de cinco erradas.
+- [ADR-0026](docs/adr/0026-as-escalas-abertas-e-a-previa.md) — as escalas abertas e a prévia: os navios, as vagas e a fila, e a escala como sairia agora.
+- [ADR-0027](docs/adr/0027-a-rotina-do-porto-e-a-demonstracao.md) — a rotina do porto e a demonstração: as escalações abertas e as escalas feitas sozinhas, e um porto inventado para ver tudo andando.
 
 E algumas que não precisaram de ADR:
 
@@ -427,17 +444,22 @@ E algumas que não precisaram de ADR:
   - o recado que chega ao serviço de push de mentira, decifrado pelo teste com a chave do navegador, e a inscrição abandonada que é apagada;
   - os eventos de cada papel — sem a escala de outra categoria, nem o recado de outro trabalhador —, e o quadro de cada um;
   - o recado que o serviço de push recusou, que vai de novo, e cada tipo com a sua tela, a sua validade e o seu tópico;
+  - o primeiro acesso com o CPF certo, o de outro e a matrícula que não existe; a senha errada contando até o bloqueio, e a certa recusada durante ele; a troca da senha; o escalador liberando um novo primeiro acesso; e o 429 depois do limite de tentativas;
+  - as escalas abertas com os navios e a fila de cada função, e a prévia de quem entraria e de quem ficaria de fora, que anda quando alguém desiste;
+  - a rotina abrindo os períodos dos próximos dias uma vez só, e escalando na hora em que a habilitação fecha, nem antes nem duas vezes; e o porto de demonstração, que não duplica;
   - a saúde com e sem o banco, sem a escuta e com o laço parado; o rastro de cada pedido, com o banco dentro dele, e o da volta da entrega; e as medidas de cada API, separadas das dos outros testes pela fábrica de medidores dela.
 - **Os recados e o tempo real no banco de verdade**: a escala gravada deixa um recado para cada habilitado, e o substituto ganha o dele; o mesmo recado não entra duas vezes; o que um servidor reservou só vai por outro depois que a reserva vence; depois de cinco tentativas, ele fica só no aplicativo; e o anúncio chega a quem escuta, com o que mudou. A cifra do push confere com o exemplo da própria RFC 8291.
-- **Os endpoints conferidos um a um**: todos têm política; todo endpoint que grava declara uma coisa só, entre a versão lida, a chave e o motivo de dispensar as duas; o documento OpenAPI descreve os cabeçalhos; e o contrato publicado é o que a API serve.
+- **Os endpoints conferidos um a um**: todos têm política, menos a entrada e o primeiro acesso, que dizem por quê e têm limite de tentativas; todo endpoint que grava declara uma coisa só, entre a versão lida, a chave e o motivo de dispensar as duas; o documento OpenAPI descreve os cabeçalhos; e o contrato publicado é o que a API serve.
 - **O aplicativo, tela por tela**, com a API de mentira do MSW e o axe em cada uma — as WCAG 2.2 até o nível AA:
   - a escala de quem trabalha, de quem ficou de fora, do substituto, de quem desistiu e de quem já trabalhou;
   - o que se ouve, a desistência que pergunta antes, e a recusa do domínio com a frase dele;
   - a habilitação com as funções marcadas, a que ele não pode exercer com o motivo, e a troca e a desistência sem versão;
   - as datas no relógio do porto, com os testes rodando de propósito no fuso de Manaus;
-  - a letra, o contraste, a entrada, a saída que apaga o que ficou guardado, e a escala guardada no aparelho.
+  - as escalas abertas dia a dia, o quadro das vagas com a fila, os navios, e a prévia de quem entraria e de quem ficaria de fora;
+  - a entrada pela matrícula e pela senha, a senha errada com as tentativas que restam, o primeiro acesso com o CPF, a troca da senha e o escalador pelo usuário;
+  - a letra, o contraste, a saída que apaga o que ficou guardado, e a escala guardada no aparelho.
 - **De ponta a ponta, no Chrome, numa tela de celular**, contra a API do ensaio, com o relógio acertado para a tarde de quinta:
-  - o Antônio se habilita, a escala sai e aparece sozinha na tela aberta, ele lê e ouve; o Carlos lê por que ficou de fora; o Edson desiste e a vaga é do Carlos, que lê tudo nos recados; o quadro do órgão gestor muda sozinho com a desistência do Benedito; e, no dia seguinte, o extrato;
+  - cada um entra pela matrícula e pela senha, e o escalador pelo usuário; o Antônio vê o navio e a fila de cada função, se habilita e lê a prévia; a escala sai e aparece sozinha na tela aberta, ele lê e ouve; o Carlos lê por que ficou de fora; o Edson desiste e a vaga é do Carlos, que lê tudo nos recados; o quadro do órgão gestor muda sozinho com a desistência do Benedito; e, no dia seguinte, o extrato;
   - o aplicativo abre sem sinal, com a escala guardada;
   - o axe em cada tela, com o contraste de 7:1 no tema claro, no escuro e no contraste alto;
   - numa largura de 320px com a letra muito grande, nenhuma tela rola para o lado e nenhuma palavra de botão, do menu ou de título é cortada ao meio; e todo botão tem 48px.
@@ -479,21 +501,29 @@ Depois a API, em `http://localhost:5300`; o contrato fica em `/openapi/v1.json`:
 dotnet run --project src/EscalaAvulsos.Api
 ```
 
-E um token de desenvolvimento, do papel que quiser. Por exemplo, do trabalhador da matrícula 4127:
-
-```bash
-dotnet user-jwts create --project src/EscalaAvulsos.Api --role trabalhador --claim matricula=4127 --name "Antônio Ferreira"
-```
-
-O escalador e o operador entram pelo mesmo aplicativo e caem no quadro:
+Em desenvolvimento, a API assina os acessos com a chave do `dotnet user-jwts`. Na primeira vez, um token de qualquer papel cria essa chave, e serve também para chamar a API sem passar pela senha:
 
 ```bash
 dotnet user-jwts create --project src/EscalaAvulsos.Api --role escalador --name "Escala do dia"
 ```
 
+Para ver o porto andando, a demonstração monta no banco 72 estivadores, três operadores com seus navios e as escalas dos próximos dois dias, com a fila de habilitados. No fim, ela mostra as senhas do escalador e dos operadores, uma vez só, e três trabalhadores com a matrícula e o CPF para o primeiro acesso. Os dados são todos inventados:
+
 ```bash
-dotnet user-jwts create --project src/EscalaAvulsos.Api --role operador --claim cnpj=11222333000181 --name "Cais Forte"
+dotnet run --project src/EscalaAvulsos.Api -- demonstracao
 ```
+
+O acesso de alguém do órgão gestor, ou de um operador, sai da linha de comando. A senha vem da variável `ESCALA_SENHA`, ou é pedida no terminal:
+
+```bash
+dotnet run --project src/EscalaAvulsos.Api -- criar-acesso escalador helena.martins "Helena Martins"
+```
+
+```bash
+dotnet run --project src/EscalaAvulsos.Api -- criar-acesso operador cais-forte "Cais Forte Operações Portuárias" 11.222.333/0001-81
+```
+
+O trabalhador cria a própria senha no aplicativo, no primeiro acesso, com a matrícula e o CPF do cadastro. Em desenvolvimento, a rotina do porto está ligada: a API abre as escalações dos próximos dois dias e faz a escala quando a habilitação fecha.
 
 Para o recado chegar ao celular como notificação, a API precisa de um par de chaves VAPID e de um contato. O par sai da própria API:
 
@@ -509,7 +539,7 @@ A configuração do porto fica em `appsettings.json`, na seção `Porto`: os hor
 ESCALA_ATUALIZAR_CONTRATO=1 dotnet test --solution EscalaAvulsos.slnx
 ```
 
-O aplicativo do trabalhador pede o [Node 24](https://nodejs.org). Em desenvolvimento, ele abre em `http://localhost:5400` e repassa `/api` para a API, em `http://localhost:5300`; na tela de entrada, cola-se o token gerado acima:
+O aplicativo do trabalhador pede o [Node 24](https://nodejs.org). Em desenvolvimento, ele abre em `http://localhost:5400` e repassa `/api` para a API, em `http://localhost:5300`; na tela de entrada, o trabalhador entra pela matrícula e pela senha, e o escalador e o operador pelo usuário:
 
 ```bash
 npm ci --prefix web
@@ -551,7 +581,13 @@ A escala inteira em contêineres — o PostgreSQL com o papel da aplicação, a 
 docker compose up --build
 ```
 
-O aplicativo abre em `http://localhost:5390`, a API em `http://localhost:5391` e o painel dos rastros, métricas e logs em `http://localhost:18890`. A API aceita a chave dos testes de ponta a ponta, e o token de entrada sai do próprio repositório:
+O aplicativo abre em `http://localhost:5390`, a API em `http://localhost:5391` e o painel dos rastros, métricas e logs em `http://localhost:18890`. A rotina do porto está ligada. O porto de demonstração, com as senhas no fim, entra no banco da pilha assim:
+
+```bash
+docker compose run --rm api demonstracao
+```
+
+A API também aceita a chave dos testes de ponta a ponta, e um token para chamá-la direto sai do próprio repositório:
 
 ```bash
 node e2e/apoio/token.ts --matricula 4127 --nome "Antônio Ferreira"
@@ -577,11 +613,12 @@ npm --prefix e2e run teste:imagens
 
 ```text
 src/EscalaAvulsos.Api/                      a API REST: o contrato HTTP, a segurança e os recursos
-  Hospedagem/                               os serviços, o caminho de cada pedido, a documentação e a configuração do porto
+  Hospedagem/                               os serviços, o caminho de cada pedido, a documentação, a configuração e os comandos, com o porto de demonstração
   Http/                                     os problemas, a versão na ETag, as convenções e a idempotência
-  Seguranca/                                os papéis, as políticas e quem pede, lido do token
-  Recursos/                                 o trabalhador em /api/eu, os trabalhadores, as requisições, as escalações, as escalas, os eventos e o quadro
+  Seguranca/                                os papéis, as políticas, quem pede, lido do token, e quem emite o token de quem entrou
+  Recursos/                                 a entrada e o primeiro acesso, o trabalhador em /api/eu, os trabalhadores, as requisições, as escalações, as escalas, os eventos e o quadro
   Avisos/                                   a entrega dos recados ao celular e o vigia dos prazos
+  Rotina/                                   a rotina do porto: abrir as escalações e fazer a escala quando a habilitação fecha
   TempoReal/                                a central que repassa os anúncios do banco a quem escuta
   Operacao/                                 o que a escala mede, e a saúde da escuta e dos laços
 src/EscalaAvulsos.Observabilidade/          o OpenTelemetry e as verificações de saúde
@@ -595,6 +632,7 @@ src/EscalaAvulsos.Dominio/                  regras do negócio, sem dependência
   Frequencias/                              a regra e a frequência do mês
   Extratos/                                 a tabela de remuneração e o extrato do mês
   Avisos/                                   os recados da escala e dos prazos, escritos para o trabalhador
+  Acessos/                                  o acesso, a senha guardada, a regra da senha e o bloqueio
 src/EscalaAvulsos.Infraestrutura/           o que o domínio não sabe
   Documentos/                               o formato JSON de cada agregado, e a leitura estrita
   Persistencia/                             o contexto do banco, os repositórios, a concorrência e as migrações
@@ -602,9 +640,10 @@ src/EscalaAvulsos.Infraestrutura/           o que o domínio não sabe
   TempoReal/                                o ouvinte dos anúncios do banco
 web/                                        o aplicativo do trabalhador, do escalador e do operador, em React e TypeScript
   src/escala/                               minha escala: os cartões da semana, ouvir e desistir
-  src/habilitacao/                          as escalações abertas, e as funções que ele pode escolher
+  src/sessao/                               a entrada pela matrícula e pela senha, o primeiro acesso e a sessão
+  src/habilitacao/                          as escalas abertas: os navios, o quadro das vagas, a prévia e as funções que ele pode escolher
   src/mes/                                  a frequência e o extrato
-  src/cadastro/                             os dados, com o aviso do que vai vencer
+  src/cadastro/                             os dados, com o aviso do que vai vencer, e a troca da senha
   src/recados/                              os recados, a contagem na aba e a inscrição no push
   src/quadro/                               o quadro do escalador e do operador
   src/tempoReal/                            a ligação ao vivo com a API, e o que ler de novo a cada mudança
