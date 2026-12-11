@@ -78,6 +78,27 @@ public sealed class RepositorioDeEscalacoes(ContextoDoBanco contexto, TimeProvid
         return [.. escalacoes.Select(escalacao => escalacao.Agregado)];
     }
 
+    /// <summary>
+    /// As escalações de todas as categorias que começam entre os dois
+    /// instantes e ainda não têm escala, na ordem dos períodos: as que a
+    /// rotina do porto escala quando a habilitação fecha (ADR-0027).
+    /// </summary>
+    public async Task<IReadOnlyList<Escalacao>> SemEscalaQueComecamEntre(DateTimeOffset de, DateTimeOffset ate, CancellationToken cancelamento = default)
+    {
+        var desde = de.ToUniversalTime();
+        var antesDe = ate.ToUniversalTime();
+        var escalacoes = await _tabela.Consultar(
+            registros => registros
+                .Where(registro => registro.Inicio >= desde && registro.Inicio < antesDe)
+                .Where(registro => !contexto.Escalas.Any(escala => escala.EscalacaoId == registro.Id))
+                .OrderBy(registro => registro.Inicio)
+                .ThenBy(registro => registro.Categoria),
+            registro => registro.ParaEscalacao(),
+            cancelamento);
+
+        return [.. escalacoes.Select(escalacao => escalacao.Agregado)];
+    }
+
     /// <summary>As escalações do mês em que o trabalhador se habilitou, na ordem dos períodos — para a frequência (ADR-0009).</summary>
     public async Task<IReadOnlyList<Escalacao>> DoTrabalhadorNoMes(TrabalhadorId trabalhador, Mes mes, CancellationToken cancelamento = default)
     {

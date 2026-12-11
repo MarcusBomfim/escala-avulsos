@@ -12,6 +12,7 @@ public sealed class Sessao : IAsyncDisposable
         Trabalhadores = new RepositorioDeTrabalhadores(contexto, TimeProvider.System);
         Requisicoes = new RepositorioDeRequisicoes(contexto, TimeProvider.System);
         Escalacoes = new RepositorioDeEscalacoes(contexto, TimeProvider.System);
+        Acessos = new RepositorioDeAcessos(contexto);
     }
 
     public ContextoDoBanco Contexto { get; }
@@ -21,6 +22,8 @@ public sealed class Sessao : IAsyncDisposable
     public RepositorioDeRequisicoes Requisicoes { get; }
 
     public RepositorioDeEscalacoes Escalacoes { get; }
+
+    public RepositorioDeAcessos Acessos { get; }
 
     public ValueTask DisposeAsync() => Contexto.DisposeAsync();
 }

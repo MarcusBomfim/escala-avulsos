@@ -1,3 +1,4 @@
+using EscalaAvulsos.Dominio.Acessos;
 using EscalaAvulsos.Dominio.Avisos;
 using EscalaAvulsos.Dominio.Trabalhadores;
 using EscalaAvulsos.Infraestrutura.Persistencia.Idempotencia;
@@ -48,6 +49,8 @@ public sealed class ContextoDoBanco(DbContextOptions<ContextoDoBanco> opcoes) : 
     internal DbSet<RegistroDeAviso> Avisos => Set<RegistroDeAviso>();
 
     internal DbSet<RegistroDeInscricaoDePush> InscricoesDePush => Set<RegistroDeInscricaoDePush>();
+
+    internal DbSet<RegistroDeAcesso> Acessos => Set<RegistroDeAcesso>();
 
     /// <summary>
     /// O Npgsql configurado como as migrações esperam — com o histórico delas
@@ -114,6 +117,7 @@ public sealed class ContextoDoBanco(DbContextOptions<ContextoDoBanco> opcoes) : 
         MapearChavesDeIdempotencia(modelBuilder);
         MapearAvisos(modelBuilder);
         MapearInscricoesDePush(modelBuilder);
+        MapearAcessos(modelBuilder);
     }
 
     /// <summary>
@@ -178,6 +182,42 @@ public sealed class ContextoDoBanco(DbContextOptions<ContextoDoBanco> opcoes) : 
             .HasForeignKey(registro => registro.TrabalhadorId)
             .HasConstraintName("fk_inscricoes_de_push_trabalhadores")
             .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    /// <summary>
+    /// Os acessos: um por login, e um por matrícula. O banco confere que o
+    /// trabalhador tem a matrícula, que o operador tem o CNPJ, e que a senha
+    /// guardada é um resumo, e não a senha (ADR-0025).
+    /// </summary>
+    private static void MapearAcessos(ModelBuilder modelBuilder)
+    {
+        var acessos = modelBuilder.Entity<RegistroDeAcesso>();
+
+        acessos.ToTable("acessos", tabela =>
+        {
+            tabela.HasCheckConstraint("ck_acessos_papel", $"papel in ({string.Join(", ", Enum.GetNames<PapelDoAcesso>().Select(nome => $"'{nome}'"))})");
+            tabela.HasCheckConstraint("ck_acessos_matricula", "(papel = 'Trabalhador') = (matricula is not null)");
+            tabela.HasCheckConstraint("ck_acessos_cnpj", "(papel = 'Operador') = (cnpj is not null) and (cnpj is null or cnpj ~ '^[0-9]{14}$')");
+            tabela.HasCheckConstraint("ck_acessos_senha", "senha like 'pbkdf2-sha512$%'");
+            tabela.HasCheckConstraint("ck_acessos_falhas_seguidas", $"falhas_seguidas between 0 and {Acesso.TentativasAntesDoBloqueio - 1}");
+        });
+
+        acessos.HasKey(registro => registro.Id).HasName("pk_acessos");
+        acessos.Property(registro => registro.Id).HasColumnName("id");
+        acessos.Property(registro => registro.Login).HasColumnName("login").HasMaxLength(40);
+        acessos.Property(registro => registro.Papel).HasColumnName("papel").HasMaxLength(20);
+        acessos.Property(registro => registro.Nome).HasColumnName("nome").HasMaxLength(Acesso.TamanhoMaximoDoNome);
+        acessos.Property(registro => registro.Matricula).HasColumnName("matricula");
+        acessos.Property(registro => registro.Cnpj).HasColumnName("cnpj").HasMaxLength(14);
+        acessos.Property(registro => registro.Senha).HasColumnName("senha").HasMaxLength(200);
+        acessos.Property(registro => registro.FalhasSeguidas).HasColumnName("falhas_seguidas");
+        acessos.Property(registro => registro.BloqueadoAte).HasColumnName("bloqueado_ate");
+        acessos.Property(registro => registro.CriadoEm).HasColumnName("criado_em");
+        acessos.Property(registro => registro.SenhaTrocadaEm).HasColumnName("senha_trocada_em");
+        acessos.Property(registro => registro.UltimaEntradaEm).HasColumnName("ultima_entrada_em");
+        acessos.Property(registro => registro.Versao).HasColumnName("versao");
+        acessos.HasIndex(registro => registro.Login).IsUnique().HasDatabaseName("ux_acessos_login");
+        acessos.HasIndex(registro => registro.Matricula).IsUnique().HasDatabaseName("ux_acessos_matricula").HasFilter("matricula is not null");
     }
 
     /// <summary>A chave de idempotência de cada pedido de criação, de quem pediu, com a resposta dada a ele (ADR-0015).</summary>

@@ -59,6 +59,46 @@ public static class Escalador
             throw new ExcecaoDeDominio($"O período de {escalacao.Periodo}, já começou: a escala é feita antes dele.");
         }
 
+        return Montar(escalacao, requisicoes, trabalhadores, jornadas, rodizio, descanso, em);
+    }
+
+    /// <summary>
+    /// A escala como sairia se fosse feita agora, com os habilitados e as
+    /// requisições de agora — para o trabalhador ver, antes de a habilitação
+    /// fechar, se a vez dele chegaria (ADR-0026). É a mesma conta da escala
+    /// de verdade, e não grava nada: até o fechamento, outros se habilitam,
+    /// desistem, e as requisições mudam.
+    /// </summary>
+    public static PreviaDaEscala Previa(
+        Escalacao escalacao,
+        IReadOnlyCollection<Requisicao> requisicoes,
+        IReadOnlyCollection<Trabalhador> trabalhadores,
+        IReadOnlyCollection<Jornada> jornadas,
+        Rodizio rodizio,
+        Descanso descanso,
+        DateTimeOffset em)
+    {
+        ArgumentNullException.ThrowIfNull(escalacao);
+        ArgumentNullException.ThrowIfNull(requisicoes);
+        ArgumentNullException.ThrowIfNull(trabalhadores);
+        ArgumentNullException.ThrowIfNull(jornadas);
+        ArgumentNullException.ThrowIfNull(rodizio);
+        ArgumentNullException.ThrowIfNull(descanso);
+
+        var escala = Montar(escalacao, requisicoes, trabalhadores, jornadas, rodizio, descanso, em);
+
+        return new PreviaDaEscala(escalacao.Periodo, em, escala.Situacoes, escala.VagasNaoPreenchidas, escala.VagasPedidas);
+    }
+
+    private static Escala Montar(
+        Escalacao escalacao,
+        IReadOnlyCollection<Requisicao> requisicoes,
+        IReadOnlyCollection<Trabalhador> trabalhadores,
+        IReadOnlyCollection<Jornada> jornadas,
+        Rodizio rodizio,
+        Descanso descanso,
+        DateTimeOffset em)
+    {
         if (requisicoes.FirstOrDefault(requisicao => requisicao.Categoria != escalacao.Categoria || requisicao.Periodo != escalacao.Periodo) is { } deOutraEscala)
         {
             throw new ExcecaoDeDominio(

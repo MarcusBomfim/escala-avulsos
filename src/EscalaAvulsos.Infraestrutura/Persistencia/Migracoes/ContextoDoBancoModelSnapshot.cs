@@ -67,6 +67,96 @@ namespace EscalaAvulsos.Infraestrutura.Persistencia.Migracoes
                         });
                 });
 
+            modelBuilder.Entity("EscalaAvulsos.Infraestrutura.Persistencia.Registros.RegistroDeAcesso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("BloqueadoAte")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bloqueado_ate");
+
+                    b.Property<string>("Cnpj")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("cnpj");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<int>("FalhasSeguidas")
+                        .HasColumnType("integer")
+                        .HasColumnName("falhas_seguidas");
+
+                    b.Property<string>("Login")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("login");
+
+                    b.Property<int?>("Matricula")
+                        .HasColumnType("integer")
+                        .HasColumnName("matricula");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("nome");
+
+                    b.Property<string>("Papel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("papel");
+
+                    b.Property<string>("Senha")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("senha");
+
+                    b.Property<DateTimeOffset>("SenhaTrocadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("senha_trocada_em");
+
+                    b.Property<DateTimeOffset?>("UltimaEntradaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultima_entrada_em");
+
+                    b.Property<int>("Versao")
+                        .HasColumnType("integer")
+                        .HasColumnName("versao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_acessos");
+
+                    b.HasIndex("Login")
+                        .IsUnique()
+                        .HasDatabaseName("ux_acessos_login");
+
+                    b.HasIndex("Matricula")
+                        .IsUnique()
+                        .HasDatabaseName("ux_acessos_matricula")
+                        .HasFilter("matricula is not null");
+
+                    b.ToTable("acessos", "escala", t =>
+                        {
+                            t.HasCheckConstraint("ck_acessos_cnpj", "(papel = 'Operador') = (cnpj is not null) and (cnpj is null or cnpj ~ '^[0-9]{14}$')");
+
+                            t.HasCheckConstraint("ck_acessos_falhas_seguidas", "falhas_seguidas between 0 and 4");
+
+                            t.HasCheckConstraint("ck_acessos_matricula", "(papel = 'Trabalhador') = (matricula is not null)");
+
+                            t.HasCheckConstraint("ck_acessos_papel", "papel in ('Trabalhador', 'Escalador', 'Operador')");
+
+                            t.HasCheckConstraint("ck_acessos_senha", "senha like 'pbkdf2-sha512$%'");
+                        });
+                });
+
             modelBuilder.Entity("EscalaAvulsos.Infraestrutura.Persistencia.Registros.RegistroDeAviso", b =>
                 {
                     b.Property<Guid>("TrabalhadorId")

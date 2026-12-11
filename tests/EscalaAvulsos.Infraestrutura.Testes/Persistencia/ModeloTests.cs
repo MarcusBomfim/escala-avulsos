@@ -20,7 +20,7 @@ public sealed class ModeloTests
     }
 
     [Fact]
-    public void O_esquema_tem_as_tabelas_dos_agregados_das_vagas_dos_rodizios_das_chaves_e_dos_avisos()
+    public void O_esquema_tem_as_tabelas_dos_agregados_das_vagas_dos_rodizios_das_chaves_dos_avisos_e_dos_acessos()
     {
         using var contexto = new FabricaDoContextoEmTempoDeDesenho().CreateDbContext([]);
 
@@ -28,7 +28,7 @@ public sealed class ModeloTests
 
         Assert.Equal(
             [
-                "escala.avisos", "escala.chaves_de_idempotencia", "escala.engajamentos", "escala.escalacoes", "escala.escalas",
+                "escala.acessos", "escala.avisos", "escala.chaves_de_idempotencia", "escala.engajamentos", "escala.escalacoes", "escala.escalas",
                 "escala.inscricoes_de_push", "escala.requisicoes", "escala.rodizios", "escala.trabalhadores",
             ],
             tabelas);

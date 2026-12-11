@@ -37,6 +37,26 @@ public sealed class RepositorioDeRequisicoes(ContextoDoBanco contexto, TimeProvi
         return [.. requisicoes.Select(requisicao => requisicao.Agregado)];
     }
 
+    /// <summary>
+    /// As requisições da categoria para os períodos que começam depois do
+    /// instante, na ordem dos períodos e da chegada — os navios e as vagas
+    /// que o trabalhador vê nas escalas abertas (ADR-0026).
+    /// </summary>
+    public async Task<IReadOnlyList<Requisicao>> DaCategoriaQueComecamDepoisDe(Categoria categoria, DateTimeOffset instante, CancellationToken cancelamento = default)
+    {
+        var depois = instante.ToUniversalTime();
+        var requisicoes = await _tabela.Consultar(
+            registros => registros
+                .Where(registro => registro.Categoria == categoria && registro.Inicio > depois)
+                .OrderBy(registro => registro.Inicio)
+                .ThenBy(registro => registro.CriadoEm)
+                .ThenBy(registro => registro.Id),
+            registro => registro.ParaRequisicao(),
+            cancelamento);
+
+        return [.. requisicoes.Select(requisicao => requisicao.Agregado)];
+    }
+
     /// <returns>A versão gravada: 1.</returns>
     public Task<int> Adicionar(Requisicao requisicao, CancellationToken cancelamento = default)
     {

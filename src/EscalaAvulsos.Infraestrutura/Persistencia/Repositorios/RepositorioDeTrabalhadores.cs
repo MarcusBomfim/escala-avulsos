@@ -56,6 +56,10 @@ public sealed class RepositorioDeTrabalhadores(ContextoDoBanco contexto, TimePro
         return [.. trabalhadores.Select(trabalhador => trabalhador.Agregado)];
     }
 
+    /// <summary>As categorias que têm trabalhadores cadastrados, na ordem do enum: as que a rotina do porto abre a cada dia (ADR-0027).</summary>
+    public async Task<IReadOnlyList<Categoria>> CategoriasComTrabalhadores(CancellationToken cancelamento = default) =>
+        [.. (await contexto.Trabalhadores.Select(registro => registro.Categoria).Distinct().ToListAsync(cancelamento)).Order()];
+
     /// <returns>A versão gravada: 1.</returns>
     public Task<int> Adicionar(Trabalhador trabalhador, CancellationToken cancelamento = default)
     {
