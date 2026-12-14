@@ -67,8 +67,8 @@ test('o trabalhador entra pelo nginx, a versão passa inteira, e a tela dele fic
   await page.getByRole('button', { name: 'Criar a minha senha' }).click();
   await page.getByLabel('Matrícula').fill(String(matricula));
   await page.getByLabel('CPF').fill(cpfDaMatricula(matricula));
-  await page.getByLabel('Senha nova').fill(SenhaDoTrabalhador);
-  await page.getByLabel('Repita a senha').fill(SenhaDoTrabalhador);
+  await page.getByLabel('Senha nova', { exact: true }).fill(SenhaDoTrabalhador);
+  await page.getByLabel('Repita a senha', { exact: true }).fill(SenhaDoTrabalhador);
   await page.getByRole('button', { name: 'Criar a senha e entrar' }).click();
 
   await expect(page.getByRole('heading', { name: 'Minha escala', level: 1 })).toBeVisible();
