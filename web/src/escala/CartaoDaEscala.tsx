@@ -100,7 +100,7 @@ export function CartaoDaEscala({
       {minha.encerrada && <p className={estilos.encerrada}>Esta escala já foi encerrada.</p>}
 
       <div className="acoes">
-        <Ouvir texto={textoParaOuvir(minha, hoje)} />
+        <Ouvir texto={textoParaOuvir(minha, hoje)} avisoDeMudanca="Atenção: a escala mudou." />
         {podeDesistir && <Desistencia minha={minha} dia={dia} />}
       </div>
     </CartaoDoPeriodo>

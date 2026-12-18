@@ -120,7 +120,20 @@ test('o Carlos ficou de fora: lê por quê, e que é o primeiro da espera', asyn
   await fotografar(page, 'ficou-de-fora');
 });
 
-test('às 11h o Edson desiste pelo celular, e a vaga passa para o Carlos', async ({ page, browser }) => {
+test('às 11h o Edson desiste pelo celular, e a vaga passa para o Carlos, que estava ouvindo a escala', async ({
+  page,
+  browser,
+}) => {
+  // O Carlos está com a escala aberta, ouvindo que ficou de fora.
+  const doCarlos = await browser.newPage();
+  await vozQueAnota(doCarlos);
+  await noRelogio(doCarlos, '2026-11-05T11:00:00-03:00');
+  await entrar(doCarlos, carlos);
+  const tardeDoCarlos = cartaoDeHoje(doCarlos);
+  await expect(tardeDoCarlos).toContainText('Você ficou de fora');
+  await tardeDoCarlos.getByRole('button', { name: 'Ouvir' }).click();
+  await expect(tardeDoCarlos.getByRole('button', { name: 'Parar de ouvir' })).toBeVisible();
+
   await noRelogio(page, '2026-11-05T11:00:00-03:00');
   await entrar(page, edson);
 
@@ -135,12 +148,17 @@ test('às 11h o Edson desiste pelo celular, e a vaga passa para o Carlos', async
 
   await expect(tarde).toContainText('Você desistiu da vaga de estivador hoje, às 11h.');
 
-  // No celular do Carlos, a mesma tarde agora é dele.
-  const doCarlos = await browser.newPage();
-  await noRelogio(doCarlos, '2026-11-05T11:05:00-03:00');
-  await entrar(doCarlos, carlos);
-  await expect(cartaoDeHoje(doCarlos)).toContainText('Você entrou na escala');
-  await expect(cartaoDeHoje(doCarlos)).toContainText('Estivador, no terno 1');
+  // No celular aberto do Carlos, a mesma tarde agora é dele, sem ele tocar em nada.
+  await expect(tardeDoCarlos).toContainText('Você entrou na escala');
+  await expect(tardeDoCarlos).toContainText('Estivador, no terno 1');
+
+  // A voz não termina a frase velha: para, avisa que mudou e lê a nova.
+  await expect.poll(() => oQueFoiDito(doCarlos)).toHaveLength(2);
+  const [antes, depois] = await oQueFoiDito(doCarlos);
+  expect(antes).toContain('Você ficou de fora.');
+  expect(depois).toBe(
+    'Atenção: a escala mudou. Hoje, quinta-feira, 5 de novembro, da uma da tarde às sete da noite. Você entrou na escala no lugar de quem desistiu: vai trabalhar como estivador, no terno 1 do navio Atlântico Sul. Local: Terminal Cais Leste, berço 4.',
+  );
   await doCarlos.close();
 });
 

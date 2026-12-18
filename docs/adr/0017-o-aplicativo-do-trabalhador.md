@@ -42,7 +42,7 @@ O "não" aparece antes de ele tentar. As funções que ele pode escolher já vê
   - todo botão tem pelo menos 48px de altura e uma palavra;
   - o ícone, quando há, ajuda a achar, mas é a palavra que diz;
   - a situação tem cor, mas nunca só cor.
-- **Ouvir**: cada cartão tem o botão "Ouvir", que lê a escala em voz alta pela voz do próprio celular, com o horário por extenso ("da uma da tarde às sete da noite"), porque "13h" lido por máquina vira "treze agá".
+- **Ouvir**: cada cartão tem o botão "Ouvir", que lê a escala em voz alta pela voz do próprio celular, com o horário por extenso ("da uma da tarde às sete da noite"), porque "13h" lido por máquina vira "treze agá". Se a escala muda com a voz falando (saiu a escala, alguém desistiu e a vaga passou para ele), a voz para a frase velha, diz "Atenção: a escala mudou." e lê a nova; se ninguém está ouvindo, ela fica quieta.
 - **Nada sem explicação**: nenhuma sigla aparece sozinha — "Exame médico (ASO)", "FGTS — o Fundo de Garantia" —, e o que pode tirar o trabalhador da escala é avisado com o prazo, antes de acontecer.
 - **Desistir pergunta antes**: a pergunta, escrita por inteiro, aparece no lugar do botão, sem janela por cima. O "sim" e o "não" têm o mesmo tamanho, e o leitor de tela vai direto para ela.
 
